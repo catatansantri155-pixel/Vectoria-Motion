@@ -1,6 +1,6 @@
 # Vectoria Motion Studio
 
-Studio motion graphics berbasis web. V8 Batch Production dengan React, TypeScript, Vite, SVG, Lucide, Chromium dan FFmpeg. Pengembangan bertahap; tidak ada deployment produksi sebelum persetujuan pemilik.
+Studio motion graphics berbasis web. V9 Stock Creator Studio dengan React, TypeScript, Vite, SVG, Lucide, Chromium dan FFmpeg. Pengembangan bertahap; tidak ada deployment produksi sebelum persetujuan pemilik.
 
 ## Menjalankan
 
@@ -38,6 +38,7 @@ Buka URL lokal yang ditampilkan Vite. Video rendering memerlukan FFmpeg dan ffpr
 - Text-to-motion lokal, palet referensi raster, refinement, variasi dan integrasi OpenAI opsional. Lihat [panduan V6](docs/generation.md).
 - SVG importer sederhana, path draw/morph, repeat/ping-pong, dan analisis batas loop. Lihat [panduan V7](docs/svg-loop.md).
 - Batch variants, selective preview/render, similarity analysis, grouped queue and ZIP64 export. Lihat [panduan V8](docs/batch.md).
+- Stock Creator Studio: generator metadata & saran keyword deterministik lokal, validasi metadata ala Adobe Stock, quality check gabungan (resolusi, durasi, loop, kemiripan, layer, metadata) dengan skor dan grade, serta asset tracker lokal dengan alur status draft → rendered → qc-passed → submitted → approved/rejected dan impor/ekspor JSON. Lihat [panduan V9](docs/stock.md).
 
 ## Arsitektur
 
@@ -57,9 +58,9 @@ Buka URL lokal yang ditampilkan Vite. Video rendering memerlukan FFmpeg dan ffpr
 6. AI integration (V6): structured generation, local fallback, reference palette and refinement.
 7. SVG dan seamless loop (V7): validated shape import, path draw/morph and loop analysis.
 8. Batch production (V8): variations, selective queue, similarity checks and ZIP.
-9. Stock studio.
+9. Stock studio (V9): metadata, keyword, quality check dan asset tracker.
 10. Security dan release hardening.
 
 ## Batasan
 
-Belum ada AI, authentication, lisensi, cloud, browser-only video encoding, PNG sequence ZIP, transparent video atau publikasi Adobe Stock otomatis. Worker render hanya untuk lokal dan menolak origin/host non-lokal, bukan layanan render multi-user yang siap produksi. File hasil disimpan sementara dalam direktori worker; antrean hilang ketika server dihentikan. Data proyek tetap berada pada browser pengguna. Migrasi V1/V2 menambahkan parameter visual, V3 mempertahankan pengaturan generator sebagai layer pertama. Grup layer berfungsi untuk seleksi dan tindakan bulk, bukan nested transform. Keyframe tidak otomatis membuat loop seamless jika frame akhir berbeda. Model lisensi komersial belum ditentukan.
+Sudah ada integrasi AI opsional (V6, provider OpenAI server-side dengan API key milik pengguna sendiri; mode lokal deterministik tetap tersedia tanpa API key). Belum ada authentication, lisensi, cloud, browser-only video encoding, PNG sequence ZIP, transparent video atau publikasi Adobe Stock otomatis; Stock Studio hanya menyiapkan metadata, quality check, dan tracker lokal, tanpa pengiriman ke marketplace. Worker render hanya untuk lokal dan menolak origin/host non-lokal, bukan layanan render multi-user yang siap produksi. File hasil disimpan sementara dalam direktori worker; antrean hilang ketika server dihentikan. Data proyek, metadata stok, dan katalog aset tetap berada pada browser pengguna. Migrasi V1/V2 menambahkan parameter visual, V3 mempertahankan pengaturan generator sebagai layer pertama. Grup layer berfungsi untuk seleksi dan tindakan bulk, bukan nested transform. Keyframe tidak otomatis membuat loop seamless jika frame akhir berbeda. Model lisensi komersial belum ditentukan.
