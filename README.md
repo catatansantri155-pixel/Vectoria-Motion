@@ -1,6 +1,6 @@
 # Vectoria Motion Studio
 
-Studio motion graphics berbasis web. V5 Video Rendering dengan React, TypeScript, Vite, SVG, Lucide, Chromium dan FFmpeg. Pengembangan bertahap; tidak ada deployment produksi sebelum persetujuan pemilik.
+Studio motion graphics berbasis web. V6 AI Motion Generation dengan React, TypeScript, Vite, SVG, Lucide, Chromium dan FFmpeg. Pengembangan bertahap; tidak ada deployment produksi sebelum persetujuan pemilik.
 
 ## Menjalankan
 
@@ -35,6 +35,7 @@ Buka URL lokal yang ditampilkan Vite. Video rendering memerlukan FFmpeg dan ffpr
 - Render video asli melalui frame deterministik, Chromium capture, FFmpeg encoding dan ffprobe validation. MP4/H.264, WebM/VP9 dan MOV/ProRes tergantung encoder lokal.
 - Resolusi HD, Full HD, QHD, 4K UHD/DCI, vertical, square dan custom hingga 4096 px per sisi dengan batas 4096×2304 piksel; FPS 24/25/30/50/60, durasi 1–60 detik.
 - Antrean lokal, progres frame, cancel, retry, thumbnail, download, metadata dan preset teknis Adobe Stock.
+- Text-to-motion lokal, palet referensi raster, refinement, variasi dan integrasi OpenAI opsional. Lihat [panduan V6](docs/generation.md).
 
 ## Arsitektur
 
@@ -51,7 +52,7 @@ Buka URL lokal yang ditampilkan Vite. Video rendering memerlukan FFmpeg dan ffpr
 3. Visual generators (V3): 8 generator, 24 preset, detail parameter, template gallery.
 4. Editor multi-layer (V4): properties, keyframes, canvas, history, autosave.
 5. Video renderer (V5): frame capture, FFmpeg, queue, export, validation dan quality presets.
-6. AI integration.
+6. AI integration (V6): structured generation, local fallback, reference palette and refinement.
 7. SVG dan seamless loop lanjutan.
 8. Batch production.
 9. Stock studio.

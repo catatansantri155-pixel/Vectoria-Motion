@@ -87,3 +87,11 @@ test('render studio submits, validates and downloads an actual video',async({pag
  await job.getByRole('link',{name:'Unduh video'}).click();
  expect((await download).suggestedFilename()).toBe('Render-E2E-'+testInfo.project.name+'.mp4');
 });
+test('local prompt generation opens editable scene',async({page})=>{
+ await page.goto('/app/generate');
+ await page.getByLabel('Prompt motion').fill('gelombang biru dengan cahaya ungu');
+ await page.getByRole('button',{name:'Generate motion'}).click();
+ await expect(page.getByText('Template lokal',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Buka editor'}).click();
+ await expect(page.getByLabel('Nama proyek')).toHaveValue('gelombang biru dengan cahaya ungu');
+});
