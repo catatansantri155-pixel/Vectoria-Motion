@@ -1,6 +1,6 @@
 # Vectoria Motion Studio
 
-Studio motion graphics berbasis web. V4 Professional Editor dengan React, TypeScript, Vite, SVG, dan Lucide. Pengembangan bertahap; tidak ada deployment produksi sebelum persetujuan pemilik.
+Studio motion graphics berbasis web. V5 Video Rendering dengan React, TypeScript, Vite, SVG, Lucide, Chromium dan FFmpeg. Pengembangan bertahap; tidak ada deployment produksi sebelum persetujuan pemilik.
 
 ## Menjalankan
 
@@ -8,6 +8,7 @@ Node.js 22.12+ atau 24+ dan npm diperlukan.
 
 ```bash
 npm ci
+npx playwright install chromium
 npm run dev
 npm run typecheck
 npm run lint
@@ -15,7 +16,7 @@ npm test
 npm run build
 ```
 
-Buka URL lokal yang ditampilkan Vite. Tidak memerlukan API key atau layanan berbayar. Untuk hosting mendatang, konfigurasi fallback SPA diperlukan untuk route /app.
+Buka URL lokal yang ditampilkan Vite. Video rendering memerlukan FFmpeg dan ffprobe pada PATH (atau set `FFMPEG_PATH` dan `FFPROBE_PATH`), serta Chromium yang dapat dijalankan. Linux mungkin memerlukan `npx playwright install --with-deps chromium`. Untuk hasil build, jalankan `npm run build` lalu `npm run preview`. Kedua mode memuat worker lokal; static hosting saja tidak dapat mengenkode video. Tidak memerlukan API key atau layanan berbayar.
 
 ## Fitur tersedia
 
@@ -31,12 +32,17 @@ Buka URL lokal yang ditampilkan Vite. Tidak memerlukan API key atau layanan berb
 - Preset Full HD, 4K, vertikal dan persegi; 24/25/30/50/60 FPS, easing dan random seed.
 - Simpan dan buka ulang proyek melalui localStorage; impor/ekspor scene JSON dengan migrasi V1/V2/V3 ke V4.
 - Ekspor frame SVG pada dimensi proyek, berdasarkan evaluator yang sama dengan preview.
+- Render video asli melalui frame deterministik, Chromium capture, FFmpeg encoding dan ffprobe validation. MP4/H.264, WebM/VP9 dan MOV/ProRes tergantung encoder lokal.
+- Resolusi HD, Full HD, QHD, 4K UHD/DCI, vertical, square dan custom hingga 4096 px per sisi dengan batas 4096×2304 piksel; FPS 24/25/30/50/60, durasi 1–60 detik.
+- Antrean lokal, progres frame, cancel, retry, thumbnail, download, metadata dan preset teknis Adobe Stock.
 
 ## Arsitektur
 
 - `apps/web`: UI dan SVG preview.
 - `packages/motion-core`: schema V4, layer dan keyframe, frame clock, registry generator dan presets, validasi/migrasi, evaluator modular `renderFrame`, dan serialisasi SVG dari data frame yang sama.
 - `tests`: unit test.
+- `packages/rendering`: validasi preset dan konfigurasi output; `workers/video-renderer`: local queue, controlled browser, FFmpeg encoder, ffprobe validator dan HTTP API.
+- `render-checks`: pengujian video sungguhan. Jalankan `npm run test:render` pada environment yang memiliki Chromium dan FFmpeg.
 
 ## Roadmap
 
@@ -44,7 +50,7 @@ Buka URL lokal yang ditampilkan Vite. Tidak memerlukan API key atau layanan berb
 2. Motion core (V2): scene schema, deterministic playback, frame timeline, import/export.
 3. Visual generators (V3): 8 generator, 24 preset, detail parameter, template gallery.
 4. Editor multi-layer (V4): properties, keyframes, canvas, history, autosave.
-5. Video renderer dan validasi file.
+5. Video renderer (V5): frame capture, FFmpeg, queue, export, validation dan quality presets.
 6. AI integration.
 7. SVG dan seamless loop lanjutan.
 8. Batch production.
@@ -53,4 +59,4 @@ Buka URL lokal yang ditampilkan Vite. Tidak memerlukan API key atau layanan berb
 
 ## Batasan
 
-Belum ada render video, AI, authentication, lisensi, cloud, ataupun ekspor Adobe Stock. JSON adalah data proyek dan SVG adalah satu frame, bukan video. Preset 4K mengatur dimensi frame SVG, bukan encoding video. Data proyek hanya berada pada browser pengguna; menghapus data situs akan menghapus proyek. Migrasi V1/V2 menambahkan parameter visual, V3 mempertahankan pengaturan generator sebagai layer pertama. Grup layer berfungsi untuk seleksi dan tindakan bulk, bukan nested transform. Keyframe tidak otomatis membuat loop seamless jika frame akhir berbeda. Mode generator Typography, HUD, Infographic, dan Noise/Texture belum tersedia. Model lisensi komersial belum ditentukan.
+Belum ada AI, authentication, lisensi, cloud, browser-only video encoding, PNG sequence ZIP, transparent video atau publikasi Adobe Stock otomatis. Worker render hanya untuk lokal dan menolak origin/host non-lokal, bukan layanan render multi-user yang siap produksi. File hasil disimpan sementara dalam direktori worker; antrean hilang ketika server dihentikan. Data proyek tetap berada pada browser pengguna. Migrasi V1/V2 menambahkan parameter visual, V3 mempertahankan pengaturan generator sebagai layer pertama. Grup layer berfungsi untuk seleksi dan tindakan bulk, bukan nested transform. Keyframe tidak otomatis membuat loop seamless jika frame akhir berbeda. Model lisensi komersial belum ditentukan.

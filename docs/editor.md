@@ -23,4 +23,4 @@ Renderer mengevaluasi setiap layer pada frame deterministik, kemudian menggabung
 
 ## Known limitations
 
-History tidak persisten setelah reload; localStorage memiliki batas kapasitas perangkat. Grup adalah selection group (bukan nested transform), tidak ada arbitrary vector path editor, shadow/blur filter, custom Bézier easing, atau file video. Keyframe pada awal/akhir berbeda dapat menimbulkan cut saat loop, sesuai komposisi yang dipilih.
+History tidak persisten setelah reload; localStorage memiliki batas kapasitas perangkat. Grup adalah selection group (bukan nested transform), tidak ada arbitrary vector path editor, shadow/blur filter atau custom Bézier easing. File video tersedia melalui worker V5. Keyframe pada awal/akhir berbeda dapat menimbulkan cut saat loop, sesuai komposisi yang dipilih.

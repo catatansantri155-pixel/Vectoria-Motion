@@ -66,3 +66,24 @@ test('multi-layer composition, keyframes, undo and autosave recovery',async({pag
  await expect(groups).toHaveCount(2);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
+test('render studio submits, validates and downloads an actual video',async({page},testInfo)=>{
+ test.setTimeout(180000);
+ const name='Render E2E '+testInfo.project.name;
+ await page.goto('/app/render');
+ await expect(page.getByText('Worker lokal tersedia')).toBeVisible({timeout:30000});
+ await page.getByLabel('Nama file').fill(name);
+ await page.getByLabel('Resolusi output').selectOption('custom');
+ await page.getByLabel('Lebar output').fill('320');
+ await page.getByLabel('Tinggi output').fill('240');
+ await page.getByLabel('FPS output').selectOption('24');
+ await page.getByLabel('Durasi output').fill('1');
+ await page.getByLabel('Kualitas output').selectOption('draft');
+ await page.getByRole('button',{name:/Mulai render/}).click();
+ const job=page.locator('article.render-job').filter({hasText:name});
+ await expect(job).toBeVisible();
+ await expect(job.getByText('Validasi ffprobe lulus')).toBeVisible({timeout:120000});
+ await expect(job.getByText('320 × 240 · 24 FPS · MP4 · H.264')).toBeVisible();
+ const download=page.waitForEvent('download');
+ await job.getByRole('link',{name:'Unduh video'}).click();
+ expect((await download).suggestedFilename()).toBe('Render-E2E-'+testInfo.project.name+'.mp4');
+});

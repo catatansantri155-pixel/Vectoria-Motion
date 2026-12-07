@@ -1,6 +1,7 @@
 {
   "dependencies": {
     "lucide-react": "^0.468.0",
+    "playwright": "^1.55.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
@@ -8,6 +9,7 @@
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.55.1",
     "@testing-library/react": "^16.3.3",
+    "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^4.7.0",
@@ -19,15 +21,17 @@
     "vitest": "^5.1.2"
   },
   "name": "vectoria-motion-studio",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
+    "dev": "vite --host 127.0.0.1",
     "build": "tsc && vite build",
     "typecheck": "tsc",
     "lint": "eslint .",
     "test": "vitest run tests",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "preview": "vite preview --host 127.0.0.1",
+    "test:render": "vitest run render-checks"
   },
   "private": true
 }

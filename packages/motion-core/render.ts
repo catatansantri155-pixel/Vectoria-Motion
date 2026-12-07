@@ -43,5 +43,5 @@ export function renderFrameSvg(time:number,scene:Scene):string {
     const v=gradientVector(g.angle??0);
     return `<linearGradient id="motion-${g.id}" x1="${v.x1}" y1="${v.y1}" x2="${v.x2}" y2="${v.y2}">${stops}</linearGradient>`;
   }).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${scene.width}" height="${scene.height}" viewBox="0 0 ${f.width} ${f.height}"><defs>${defs}</defs><rect width="${f.width}" height="${f.height}" fill="${f.background}"/>${shapes}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${scene.width}" height="${scene.height}" viewBox="0 0 ${f.width} ${f.height}" style="isolation:isolate"><defs>${defs}</defs><rect width="${f.width}" height="${f.height}" fill="${f.background}"/>${shapes}</svg>`;
 }

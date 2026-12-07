@@ -28,7 +28,7 @@ export function useClock(playing:boolean,scene:Scene){
 }
 export function Preview({scene,time,onLayerSelect}: {scene:Scene;time:number;onLayerSelect?:(id:string)=>void}) {
   const id=useId()+'-';const f=renderFrame(time,scene);
-  return <svg viewBox={`0 0 ${f.width} ${f.height}`} role="img" aria-label={scene.name+' preview'} className="motion-preview" preserveAspectRatio="xMidYMid meet">
+  return <svg viewBox={`0 0 ${f.width} ${f.height}`} role="img" aria-label={scene.name+' preview'} className="motion-preview" preserveAspectRatio="xMidYMid meet" style={{isolation:'isolate'}}>
     <defs>{f.gradients.map(g=>{
       const stops=g.stops.map((s,i)=><stop key={i} offset={s.offset} stopColor={s.color} stopOpacity={s.opacity}/>);
       return g.type==='radial'?<radialGradient key={g.id} id={id+g.id}>{stops}</radialGradient>:<linearGradient key={g.id} id={id+g.id} {...gradientVector(g.angle??0)}>{stops}</linearGradient>;
