@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useId,useRef,useState} from 'react';
 import {frameCount,frameIndex,frameTime,type Scene} from '../../packages/motion-core';
-import {renderFrame} from '../../packages/motion-core/render';
+import {fillReference,renderFrame} from '../../packages/motion-core/render';
+import {gradientVector} from '../../packages/motion-core/primitives';
 export function useClock(playing:boolean,scene:Scene){
   const [index,setIndex]=useState(0);
   const ref=useRef(0),anchor=useRef({frame:0,time:0});
@@ -26,12 +27,15 @@ export function useClock(playing:boolean,scene:Scene){
   return [frameTime(scene,index),seek] as const;
 }
 export function Preview({scene,time}: {scene:Scene;time:number}) {
-  const id=useId();const f=renderFrame(time,scene);
+  const id=useId()+'-';const f=renderFrame(time,scene);
   return <svg viewBox={`0 0 ${f.width} ${f.height}`} role="img" aria-label={scene.name+' preview'} className="motion-preview" preserveAspectRatio="xMidYMid meet">
-    <defs><radialGradient id={id}><stop stopColor={f.color}/><stop offset="1" stopColor={f.background} stopOpacity="0"/></radialGradient></defs>
+    <defs>{f.gradients.map(g=>{
+      const stops=g.stops.map((s,i)=><stop key={i} offset={s.offset} stopColor={s.color} stopOpacity={s.opacity}/>);
+      return g.type==='radial'?<radialGradient key={g.id} id={id+g.id}>{stops}</radialGradient>:<linearGradient key={g.id} id={id+g.id} {...gradientVector(g.angle??0)}>{stops}</linearGradient>;
+    })}</defs>
     <rect width={f.width} height={f.height} fill={f.background}/>
     {f.primitives.map((v,i)=>{
-      const props={fill:v.fill==='gradient'?`url(#${id})`:v.fill,opacity:v.opacity,stroke:v.stroke,strokeWidth:v.strokeWidth};
+      const props={fill:fillReference(v.fill,id),opacity:v.opacity,stroke:v.stroke,strokeWidth:v.strokeWidth};
       switch(v.type){
         case 'circle':return <circle key={i} {...props} cx={v.cx} cy={v.cy} r={v.r}/>;
         case 'ellipse':return <ellipse key={i} {...props} cx={v.cx} cy={v.cy} rx={v.rx} ry={v.ry}/>;

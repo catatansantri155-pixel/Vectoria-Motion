@@ -29,3 +29,16 @@ test('frame timeline, vertical preview and SVG export',async({page})=>{
  await page.getByRole('button',{name:'Frame SVG'}).click();
  expect((await download).suggestedFilename()).toMatch(/\.svg$/);
 });
+test('search, customize and reopen V3 preset',async({page})=>{
+ await page.goto('/app/templates');
+ await expect(page.getByText('24 template ditemukan')).toBeVisible();
+ await page.getByRole('button',{name:'Effects',exact:true}).click();
+ await page.getByLabel('Cari template').fill('Neon streaks');
+ await page.getByRole('button',{name:/Neon streaks/}).click();
+ await expect(page.getByLabel('Efek cahaya')).toHaveValue('streak');
+ await page.getByLabel('Efek cahaya').selectOption('pulse');
+ await page.getByRole('button',{name:'Simpan',exact:true}).click();
+ await page.getByRole('button',{name:'Proyek',exact:true}).filter({visible:true}).click();
+ await page.getByRole('button',{name:/Neon streaks/}).click();
+ await expect(page.getByLabel('Efek cahaya')).toHaveValue('pulse');
+});
