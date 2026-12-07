@@ -22,7 +22,7 @@ export interface RenderSettings{width:number;height:number;fps:FrameRate;duratio
 export interface RenderRequest{scene:Scene;settings:RenderSettings;}
 export type RenderStatus='queued'|'preparing'|'rendering'|'encoding'|'validating'|'completed'|'failed'|'cancelled';
 export interface VideoMetadata{codec:string;width:number;height:number;fps:number;duration:number;frames:number;bytes:number;bitrate:number|null;pixelFormat:string;container:string;audioStreams:number;}
-export interface RenderJob{id:string;name:string;status:RenderStatus;progress:number;framesRendered:number;totalFrames:number;createdAt:number;settings:RenderSettings;error?:string;metadata?:VideoMetadata;downloadUrl?:string;thumbnailUrl?:string;}
+export interface RenderJob{id:string;name:string;status:RenderStatus;progress:number;framesRendered:number;totalFrames:number;createdAt:number;settings:RenderSettings;batchId?:string;error?:string;metadata?:VideoMetadata;downloadUrl?:string;thumbnailUrl?:string;}
 export interface Capabilities{available:boolean;reason?:string;formats:Format[];maxDuration:number;maxQueued:number;worker:string;}
 export function defaultSettings(scene:Scene):RenderSettings{return {width:scene.width,height:scene.height,fps:scene.fps,duration:scene.duration,format:'mp4',quality:'high',bitrateMbps:null,name:scene.name||'vectoria-motion'};}
 export function validSettings(value:unknown):value is RenderSettings {

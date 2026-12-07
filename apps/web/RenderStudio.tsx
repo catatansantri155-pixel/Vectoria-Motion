@@ -6,14 +6,14 @@ import {Preview} from './Preview';
 const labels={queued:'Antrean',preparing:'Persiapan',rendering:'Rendering frame',encoding:'Encoding',validating:'Validasi video',completed:'Selesai',failed:'Gagal',cancelled:'Dibatalkan'};
 const formatLabels={mp4:'MP4 · H.264',webm:'WebM · VP9',mov:'MOV · ProRes'};
 const terminal=(j:RenderJob)=>['completed','failed','cancelled'].includes(j.status);
-async function api<T>(path:string,init?:RequestInit):Promise<T>{
+export async function api<T>(path:string,init?:RequestInit):Promise<T>{
   const response=await fetch('/api/render'+path,init);
   let data:unknown;
   try{data=await response.json();}catch{throw new Error('Worker render belum tersedia. Jalankan aplikasi melalui npm run dev atau npm run preview.');}
   if(!response.ok)throw new Error((data as {error?:string})?.error??'Request render gagal.');
   return data as T;
 }
-function JobCard({job,act,busy}:{job:RenderJob;act:(id:string,action:'cancel'|'retry')=>void;busy:boolean}){
+export function JobCard({job,act,busy}:{job:RenderJob;act:(id:string,action:'cancel'|'retry')=>void;busy:boolean}){
   const meta=job.metadata;
   return <article className="render-job"><div className="job-heading"><span className={'job-status '+job.status}>{labels[job.status]}</span><small>{new Date(job.createdAt).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'})}</small></div>
     <h3>{job.name}</h3><p>{job.settings.width} × {job.settings.height} · {job.settings.fps} FPS · {formatLabels[job.settings.format]}</p>
