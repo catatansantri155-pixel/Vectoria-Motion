@@ -42,3 +42,27 @@ test('search, customize and reopen V3 preset',async({page})=>{
  await page.getByRole('button',{name:/Neon streaks/}).click();
  await expect(page.getByLabel('Efek cahaya')).toHaveValue('pulse');
 });
+test('multi-layer composition, keyframes, undo and autosave recovery',async({page})=>{
+ await page.goto('/app');
+ await page.getByRole('button',{name:'Proyek baru'}).click();
+ await page.getByRole('button',{name:'Tambah layer'}).click();
+ const groups=page.locator('svg[role="img"] g[data-layer-id]');
+ await expect(groups).toHaveCount(2);
+ await page.getByRole('button',{name:'Ulang dari awal'}).click();
+ await page.getByRole('button',{name:'Tambah keyframe'}).click();
+ await page.getByLabel('Nomor frame').fill('61');
+ await page.getByRole('button',{name:'Tambah keyframe'}).click();
+ await page.getByLabel('Posisi X (%)').fill('40');
+ await page.getByLabel('Nomor frame').fill('31');
+ await expect(page.getByLabel('Posisi X (%)')).toHaveValue('20');
+ await page.getByRole('button',{name:'Sembunyikan Fluid waves'}).click();
+ await expect(groups).toHaveCount(1);
+ await page.getByRole('button',{name:'Undo',exact:true}).click();
+ await expect(groups).toHaveCount(2);
+ await page.getByLabel('Nama proyek').fill('Komposisi V4');
+ await expect(page.getByText('Tersimpan otomatis di perangkat')).toBeVisible();
+ await page.reload();
+ await expect(page.getByLabel('Nama proyek')).toHaveValue('Komposisi V4');
+ await expect(groups).toHaveCount(2);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});

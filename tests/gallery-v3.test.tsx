@@ -22,7 +22,7 @@ describe('V3 generator interface',()=>{
     expect(select).toHaveBeenCalledWith('light-streak');
   });
   it('updates actual wave preview geometry and resets to defaults',()=>{
-    const Harness=()=>{const [scene,setScene]=useState(()=>createScene('wave','test'));return <><GeneratorControls scene={scene} change={setScene}/><Preview scene={scene} time={1.5}/></>;};
+    const Harness=()=>{const [scene,setScene]=useState(()=>createScene('wave','test'));return <><GeneratorControls scene={scene.layers[0]} change={layer=>setScene({...scene,layers:[layer]})}/><Preview scene={scene} time={1.5}/></>;};
     render(<Harness/>);
     const svg=screen.getByRole('img');
     expect(svg.querySelectorAll('path')).toHaveLength(10);
@@ -32,7 +32,7 @@ describe('V3 generator interface',()=>{
     expect(svg.querySelectorAll('path')).toHaveLength(10);
   });
   it('uses the same gradient stops and geometry in preview and export',()=>{
-    const base=createScene('gradient','test'),scene={...base,params:{...base.params,mode:'linear'}};
+    const base=createScene('gradient','test'),scene={...base,layers:[{...base.layers[0],params:{...base.layers[0].params,mode:'linear'}}]};
     render(<Preview scene={scene} time={2}/>);
     const svg=screen.getByRole('img'),exported=new DOMParser().parseFromString(renderFrameSvg(2,scene),'image/svg+xml');
     expect(Array.from(svg.querySelectorAll('stop')).map(s=>s.getAttribute('stop-color'))).toEqual(Array.from(exported.querySelectorAll('stop')).map(s=>s.getAttribute('stop-color')));
