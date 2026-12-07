@@ -26,7 +26,7 @@ export function useClock(playing:boolean,scene:Scene){
   },[playing,count,scene.fps]);
   return [frameTime(scene,index),seek] as const;
 }
-export function Preview({scene,time}: {scene:Scene;time:number}) {
+export function Preview({scene,time,onLayerSelect}: {scene:Scene;time:number;onLayerSelect?:(id:string)=>void}) {
   const id=useId()+'-';const f=renderFrame(time,scene);
   return <svg viewBox={`0 0 ${f.width} ${f.height}`} role="img" aria-label={scene.name+' preview'} className="motion-preview" preserveAspectRatio="xMidYMid meet">
     <defs>{f.gradients.map(g=>{
@@ -34,7 +34,7 @@ export function Preview({scene,time}: {scene:Scene;time:number}) {
       return g.type==='radial'?<radialGradient key={g.id} id={id+g.id}>{stops}</radialGradient>:<linearGradient key={g.id} id={id+g.id} {...gradientVector(g.angle??0)}>{stops}</linearGradient>;
     })}</defs>
     <rect width={f.width} height={f.height} fill={f.background}/>
-    {f.primitives.map((v,i)=>{
+    {f.groups.map(g=><g key={g.id} data-layer-id={g.id} transform={g.transform} opacity={g.opacity} onClick={onLayerSelect?()=>onLayerSelect(g.id):undefined} style={{mixBlendMode:g.blend as React.CSSProperties['mixBlendMode'],cursor:onLayerSelect?'pointer':undefined}}>{g.primitives.map((v,i)=>{
       const props={fill:fillReference(v.fill,id),opacity:v.opacity,stroke:v.stroke,strokeWidth:v.strokeWidth};
       switch(v.type){
         case 'circle':return <circle key={i} {...props} cx={v.cx} cy={v.cy} r={v.r}/>;
@@ -42,6 +42,6 @@ export function Preview({scene,time}: {scene:Scene;time:number}) {
         case 'rect':return <rect key={i} {...props} x={v.x} y={v.y} width={v.width} height={v.height} rx={v.rx} transform={v.rotation===undefined?undefined:`rotate(${v.rotation} ${v.x+v.width/2} ${v.y+v.height/2})`}/>;
         case 'path':return <path key={i} {...props} d={v.d}/>;
       }
-    })}
+    })}</g>)}
   </svg>;
 }

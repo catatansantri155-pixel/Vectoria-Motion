@@ -19,3 +19,10 @@ Video rendering tests are deferred until the video renderer is implemented.
 - Validation asserts supported ranges, steps, enums, hex colors, migration from V2 and valid scene roundtrips.
 - DOM tests cover filter/pagination, preset selection, wave control/reset, and gradient preview/export parity.
 - Browser E2E scenarios include preset search, editing and reopening a saved V3 project, on desktop/mobile.
+
+## V4 verification
+
+- 256 mixed-generator compositions (8 × 8 × 4 viewport ratios), plus 480 existing preset combinations.
+- Core tests for layer visibility/order, unique gradient IDs, transform and color interpolation, hold/smooth easing, keyframe retiming, V3 migration, validation limits, and undo/redo.
+- DOM tests for layer add/transform/lock/hide/duplicate/delete, grouping/reorder, keyframe editing and interpolation, RGB color, and view-only guides.
+- Browser scenarios cover multi-layer creation, keyframes, undo, autosave recovery on reload and responsive viewport.

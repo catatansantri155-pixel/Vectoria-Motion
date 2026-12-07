@@ -1,5 +1,7 @@
 import {seededRandom,type Scene} from './index';
-import {gradientFill,type Gradient,type Primitive,type RenderedFrame} from './primitives';
+import {gradientFill,type Gradient,type Primitive,type EvaluatedFrame} from './primitives';
+import type {GeneratorData} from './layers';
+type GeneratorScene=GeneratorData&Pick<Scene,'width'|'height'|'background'>;
 const tau=Math.PI*2;
 const unit=(n:number)=>Math.min(1,Math.max(0,n));
 const loop=(n:number)=>((n%1)+1)%1;
@@ -12,7 +14,7 @@ function polygon(cx:number,cy:number,r:number,sides:number,angle:number){
   return Array.from({length:sides},(_,i)=>{const a=angle+tau*i/sides;return `${i?'L':'M'} ${cx+Math.cos(a)*r} ${cy+Math.sin(a)*r}`;}).join(' ')+' Z';
 }
 export interface Context {
-  scene:Scene;p:number;width:number;height:number;cx:number;cy:number;min:number;opacity:number;primitives:Primitive[];gradients:Gradient[];
+  scene:GeneratorScene;p:number;width:number;height:number;cx:number;cy:number;min:number;opacity:number;primitives:Primitive[];gradients:Gradient[];
 }
 const n=(c:Context,k:string)=>c.scene.params[k] as number;
 const s=(c:Context,k:string)=>c.scene.params[k] as string;
@@ -119,7 +121,7 @@ const light=(c:Context)=>{
   }
 };
 const evaluators={wave,gradient,orbit,particles,geometry,rings,pattern,light};
-export function evaluate(scene:Scene,p:number):RenderedFrame {
+export function evaluate(scene:GeneratorScene,p:number):EvaluatedFrame {
   const width=300,height=width*scene.height/scene.width,primitives:Primitive[]=[],gradients:Gradient[]=[];
   const c:Context={scene,p,width,height,cx:width/2,cy:height/2,min:Math.min(width,height),opacity:unit(scene.intensity/100),primitives,gradients};
   evaluators[scene.kind](c);

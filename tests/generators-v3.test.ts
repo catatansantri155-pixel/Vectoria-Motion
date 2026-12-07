@@ -26,13 +26,13 @@ describe('V3 generators',()=>{
     for(const kind of kinds){
       const original=createScene(kind,'test');
       for(const [key,spec] of Object.entries(fieldsFor(kind))){
-        const scene=kind==='pattern'&&key==='thickness'?{...original,params:{...original.params,mode:'grid'}}:original;
+        const scene=kind==='pattern'&&key==='thickness'?{...original,layers:[{...original.layers[0],params:{...original.layers[0].params,mode:'grid'}}]}:original;
         const before=renderFrame(1.7,scene);
         let next:ParamValue;
         if(spec.type==='range')next=spec.default===spec.max?spec.default-spec.step:spec.default+spec.step;
         else if(spec.type==='select')next=spec.options.find(o=>o.value!==spec.default)!.value;
         else next='#ff0000';
-        expect(renderFrame(1.7,{...scene,params:{...scene.params,[key]:next}}),kind+'/'+key).not.toEqual(before);
+        expect(renderFrame(1.7,{...scene,layers:[{...scene.layers[0],params:{...scene.layers[0].params,[key]:next}}]}),kind+'/'+key).not.toEqual(before);
       }
     }
   });
@@ -51,7 +51,7 @@ describe('V3 generators',()=>{
       for(const [key,field] of Object.entries(fieldsFor(kind))){
         const values=field.type==='range'?[field.min,field.max]:field.type==='select'?field.options.map(o=>o.value):[field.default];
         for(const value of values){
-          const scene={...base,params:{...base.params,[key]:value}};
+          const scene={...base,layers:[{...base.layers[0],params:{...base.layers[0].params,[key]:value}}]};
           expect(isScene(scene)).toBe(true);
           const f=renderFrame(2.1,scene);
           expect(f.primitives.length).toBeLessThan(1000);
@@ -61,12 +61,12 @@ describe('V3 generators',()=>{
     }
   });
   it('migrates V2 scenes and resets params when changing generator',()=>{
-    const {params,...current}=createScene('wave','test');
-    const legacy={...current,version:2};
-    expect(migrateScene(legacy)).toEqual({...legacy,version:3,params});
-    const changed=changeKind({...current,params},'particles');
+    const current=createScene('wave','test'),{kind,color,intensity,seed,easing,params}=current.layers[0];
+    const legacy={version:2,id:current.id,name:current.name,duration:current.duration,background:current.background,fps:current.fps,width:current.width,height:current.height,kind,color,intensity,seed,easing};
+    expect(migrateScene(legacy)).toMatchObject({version:4,id:current.id,layers:[{params}]});
+    const changed=changeKind(current,'particles');
     expect(isScene(changed)).toBe(true);
-    expect(changed.params).toEqual(defaultParams('particles'));
+    expect(changed.layers[0].params).toEqual(defaultParams('particles'));
     expect(changed.id).toBe(current.id);
   });
   it('SVG contains every gradient definition referenced by the exported shapes',()=>{

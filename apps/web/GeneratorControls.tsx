@@ -1,7 +1,7 @@
 import {RotateCcw,SlidersHorizontal} from 'lucide-react';
 import {defaultParams,fieldsFor,generatorRegistry,type ParamValue} from '../../packages/motion-core/generators';
-import type {Scene} from '../../packages/motion-core';
-export function GeneratorControls({scene,change}:{scene:Scene;change:(scene:Scene)=>void}){
+import type {Layer} from '../../packages/motion-core/layers';
+export function GeneratorControls({scene,change}:{scene:Layer;change:(scene:Layer)=>void}){
   const spec=generatorRegistry[scene.kind];
   const update=(key:string,value:ParamValue)=>change({...scene,params:{...scene.params,[key]:value}});
   return <div className="generator-controls">

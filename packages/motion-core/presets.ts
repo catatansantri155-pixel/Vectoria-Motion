@@ -25,5 +25,6 @@ export function createPreset(id:string,projectId?:string):Scene|null{
   const preset=presets.find(p=>p.id===id);
   if(!preset)return null;
   const scene=createScene(preset.kind,projectId);
-  return {...scene,name:preset.name,color:preset.color??scene.color,background:preset.background??scene.background,params:{...scene.params,...preset.params}};
+  const layer=scene.layers[0];
+  return {...scene,name:preset.name,background:preset.background??scene.background,layers:[{...layer,name:preset.name,color:preset.color??layer.color,params:{...layer.params,...preset.params}}]};
 }

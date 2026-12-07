@@ -27,7 +27,7 @@ describe('V2 deterministic motion',()=>{
   it('uses repeatable random variations',()=>{
     expect(seededRandom(42,1)).toBe(seededRandom(42,1));
     const s=createScene('particles','test');
-    expect(renderFrame(1,s)).not.toEqual(renderFrame(1,{...s,seed:43}));
+    expect(renderFrame(1,s)).not.toEqual(renderFrame(1,{...s,layers:[{...s.layers[0],seed:43}]}));
   });
   it('exports exact dimensions and deterministic SVG',()=>{
     const s={...createScene('wave','test'),width:3840,height:2160};
@@ -43,7 +43,7 @@ describe('V2 deterministic motion',()=>{
   it('migrates legacy saved scenes without changing ID or colors',()=>{
     const legacy={version:1,id:'old',name:'Old',kind:'orbit',duration:8,color:'#ffffff',background:'#000000',intensity:60};
     const s=migrateScene(legacy);
-    expect(s).toMatchObject({version:3,id:'old',name:'Old',color:'#ffffff',fps:30,width:1920});
+    expect(s).toMatchObject({version:4,id:'old',name:'Old',fps:30,width:1920,layers:[{color:'#ffffff'}]});
     expect(readProjects({getItem:()=>JSON.stringify([legacy])})).toEqual([s]);
   });
   it('validates imports and restores a serialized scene',()=>{

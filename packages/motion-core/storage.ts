@@ -1,5 +1,5 @@
 import {migrateScene,isScene,type Scene} from './index';
-// Keep the original key so V1 and V2 projects can migrate automatically.
+// Keep the original key so V1, V2 and V3 projects can migrate automatically.
 const key='vectoria-motion-projects-v1';
 export function readProjects(storage: Pick<Storage,'getItem'>): Scene[] {
   try {
