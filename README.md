@@ -4,7 +4,7 @@ Studio motion graphics berbasis web. V2 Motion Core dengan React, TypeScript, Vi
 
 ## Menjalankan
 
-Node.js 22+ dan npm diperlukan.
+Node.js 22.12+ atau 24+ dan npm diperlukan.
 
 ```bash
 npm ci
