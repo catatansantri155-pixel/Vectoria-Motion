@@ -95,3 +95,16 @@ test('local prompt generation opens editable scene',async({page})=>{
  await page.getByRole('button',{name:'Buka editor'}).click();
  await expect(page.getByLabel('Nama proyek')).toHaveValue('gelombang biru dengan cahaya ungu');
 });
+test('SVG import and loop analysis',async({page})=>{
+ await page.goto('/app/svg');
+ await page.getByRole('button',{name:'Impor SVG'}).click();
+ await expect(page.getByText('2 layer vektor')).toBeVisible();
+ await page.getByLabel('Animasi path').selectOption('draw');
+ await page.getByRole('button',{name:'Buka editor'}).click();
+ await expect(page.getByText('SVG Path',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Simpan',exact:true}).click();
+ await page.goto('/app/loop');
+ await page.getByLabel('Mode loop').selectOption('pingpong');
+ await page.getByRole('button',{name:'Analisis loop'}).click();
+ await expect(page.getByText(/Perubahan batas:/)).toBeVisible();
+});

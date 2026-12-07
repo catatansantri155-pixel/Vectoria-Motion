@@ -1,5 +1,6 @@
 import {defaultParams,generatorRegistry,kinds,type Kind,type Params} from './generators';
 import {createLayer,layerKind,maxLayers,retimeLayer,validColor,validGenerator,validLayer,type Easing,type Layer} from './layers';
+import {copyAsset} from './svg-asset';
 export {kinds,templateNames,type Kind} from './generators';
 export type {Easing,Layer} from './layers';
 export const frameRates = [24,25,30,50,60] as const;
@@ -9,7 +10,7 @@ export function validViewport(width:unknown,height:unknown):boolean {
   return typeof width==='number'&&typeof height==='number'&&Number.isInteger(width)&&Number.isInteger(height)&&width>=240&&height>=240&&width<=4096&&height<=4096&&width%2===0&&height%2===0&&width*height<=4096*2304;
 }
 export const easings = ['linear','smooth'] as const;
-export interface Scene {version:4;id:string;name:string;duration:number;background:string;fps:FrameRate;width:number;height:number;layers:Layer[]}
+export interface Scene {version:4;id:string;name:string;duration:number;background:string;fps:FrameRate;width:number;height:number;layers:Layer[];loopMode?:'repeat'|'pingpong'}
 type LegacyScene={version:1|2|3;id:string;name:string;kind:Kind;duration:number;color:string;background:string;intensity:number;fps?:FrameRate;width?:number;height?:number;seed?:number;easing?:Easing;params?:Params};
 type Timing=Pick<Scene,'duration'|'fps'>;
 export const maxSceneBytes=1024*1024;
@@ -23,6 +24,10 @@ export function phase(time:number,duration:number){
 }
 export function easedPhase(p:number,easing:Easing){return easing==='smooth'?p*p*(3-2*p):p;}
 export function frameCount(scene:Timing){return Math.max(1,Math.round(scene.duration*scene.fps));}
+export function sourceFrameAt(scene:Scene,time:number){
+  const p=phase(time,scene.duration),count=frameCount(scene);
+  return scene.loopMode==='pingpong'?(1-Math.abs(2*p-1))*(count-1):p*count;
+}
 export function frameTime(scene:Timing,index:number){return Math.min(frameCount(scene)-1,Math.max(0,Math.round(Number.isFinite(index)?index:0)))/scene.fps;}
 export function frameIndex(scene:Timing,time:number){return Math.min(frameCount(scene)-1,Math.max(0,Math.floor((Number.isFinite(time)?time:0)*scene.fps+1e-7)));}
 export function nextFrame(scene:Timing,index:number,step:number){const count=frameCount(scene);return ((Math.round(index+step)%count)+count)%count;}
@@ -52,7 +57,7 @@ function validTiming(s:Partial<Scene|LegacyScene>){
 export function isScene(value:unknown):value is Scene{
   if(!value||typeof value!=='object')return false;
   const s=value as Partial<Scene>;
-  return s.version===4&&validBase(s)&&validTiming(s)&&Array.isArray(s.layers)&&s.layers.length<=maxLayers&&s.layers.every(l=>validLayer(l,frameCount(s as Scene)))&&new Set(s.layers.map(l=>l.id)).size===s.layers.length;
+  return s.version===4&&validBase(s)&&validTiming(s)&&(s.loopMode===undefined||s.loopMode==='repeat'||s.loopMode==='pingpong')&&Array.isArray(s.layers)&&s.layers.length<=maxLayers&&s.layers.every(l=>validLayer(l,frameCount(s as Scene)))&&new Set(s.layers.map(l=>l.id)).size===s.layers.length;
 }
 export function migrateScene(value:unknown):Scene|null{
   if(!value||typeof value!=='object')return null;
@@ -69,10 +74,10 @@ export function migrateScene(value:unknown):Scene|null{
   if(!isScene(value))return null;
   const {version,id,name,duration,background,fps,width,height,layers}=value;
   // Explicitly copy only known fields to keep stored data bounded.
-  return {version,id,name,duration,background,fps,width,height,layers:layers.map(l=>{
+  return {version,id,name,duration,background,fps,width,height,...(value.loopMode?{loopMode:value.loopMode}:{}),layers:layers.map(l=>{
     const {id,name,kind,color,intensity,seed,easing,params,visible,locked,groupId,transform,blend,delayFrames,keyframes}=l;
     const copyTransform=(t:Layer['transform'])=>({x:t.x,y:t.y,scaleX:t.scaleX,scaleY:t.scaleY,rotation:t.rotation,opacity:t.opacity,anchorX:t.anchorX,anchorY:t.anchorY});
-    return {id,name,kind,color,intensity,seed,easing,params:{...params},visible,locked,groupId,transform:copyTransform(transform),blend,delayFrames,keyframes:keyframes.map(k=>({frame:k.frame,transform:copyTransform(k.transform),color:k.color,easing:k.easing}))};
+    return {id,name,kind,color,intensity,seed,easing,params:{...params},visible,locked,groupId,transform:copyTransform(transform),blend,delayFrames,keyframes:keyframes.map(k=>({frame:k.frame,transform:copyTransform(k.transform),color:k.color,easing:k.easing})),...(l.svg?{svg:copyAsset(l.svg)}:{})};
   })};
 }
 export function parseScene(json:string):Scene{

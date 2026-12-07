@@ -39,4 +39,10 @@ describe('real Chromium → FFmpeg rendering',()=>{
     const m=await realRender({...defaultSettings(scene),width:1280,height:720,fps:24,duration:1,quality:'draft',format:'mov'});
     expect(m).toMatchObject({codec:'prores',width:1280,height:720,frames:24,pixelFormat:'yuv422p10le'});
   },120000);
+  it('renders an editable SVG path morph into video',async()=>{
+    const svgScene=createScene('geometry','svg-test');
+    svgScene.layers[0]={...svgScene.layers[0],svg:{d:'M 10 10 L 90 10 L 50 90 Z',target:'M 20 20 L 80 20 L 50 80 Z',box:[0,0,100,100],fill:true,strokeWidth:0,mode:'morph'}};
+    const dir=await mkdtemp(join(tmpdir(),'vectoria-svg-render-'));
+    try{const settings={...defaultSettings(svgScene),width:320,height:240,duration:1,fps:24 as const,quality:'draft' as const};const r=await renderVideo({scene:svgScene,settings},dir,()=>{},new AbortController().signal);expect(r.metadata).toMatchObject({width:320,height:240,frames:24,codec:'h264'});}finally{await rm(dir,{recursive:true,force:true});}
+  },120000);
 });
