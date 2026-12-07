@@ -1,5 +1,6 @@
 import type {IncomingMessage,ServerResponse} from 'node:http';
 import {validInput,parsePlan,type GenerationInput,type MotionPlan} from '../../packages/motion-core/generation';
+import {securityHeaders} from '../../packages/motion-core/security';
 import {generatorRegistry} from '../../packages/motion-core/generators';
 export async function requestPlan(input:GenerationInput,key:string,model:string,transport:typeof fetch=fetch):Promise<MotionPlan>{
   if(!validInput(input))throw Error('Input tidak valid.');
@@ -14,7 +15,7 @@ export function createAiApi(){
   let active=false,last=0;
   return (req:IncomingMessage,res:ServerResponse,next:()=>void)=>{
     const path=(req.url??'').split('?')[0];if(!path.startsWith('/api/ai/')){next();return;}
-    const send=(status:number,data:unknown)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(data));};
+    const send=(status:number,data:unknown)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store',...securityHeaders});res.end(JSON.stringify(data));};
     void(async()=>{
       const host=req.headers.host??'',ip=req.socket.remoteAddress??'';
       if(!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(ip)||!['localhost','127.0.0.1','[::1]'].includes(new URL('http://'+host).hostname)||(req.headers.origin&&new URL(req.headers.origin).host!==host)){send(403,{error:'AI hanya tersedia melalui localhost.'});return;}
@@ -24,6 +25,7 @@ export function createAiApi(){
       if(!key){send(503,{error:'API AI belum dikonfigurasi.'});return;}
       if(active||Date.now()-last<2000){send(429,{error:'Tunggu permintaan sebelumnya.'});return;}
       if(!req.headers['content-type']?.startsWith('application/json')){send(400,{error:'Gunakan JSON.'});return;}
+      if(Number(req.headers['content-length']??0)>20000){send(413,{error:'Request terlalu besar.'});return;}
       let text='';for await(const chunk of req){text+=String(chunk);if(text.length>20000)throw Error('Request terlalu besar.');}
       const input:unknown=JSON.parse(text);if(!validInput(input)){send(400,{error:'Input tidak valid.'});return;}
       active=true;last=Date.now();try{send(200,await requestPlan(input,key,model));}finally{active=false;}

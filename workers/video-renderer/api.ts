@@ -2,14 +2,17 @@ import type {IncomingMessage,ServerResponse} from 'node:http';
 import {createReadStream} from 'node:fs';
 import {stat} from 'node:fs/promises';
 import {mediaType,validRequest,type Capabilities,type RenderRequest} from '../../packages/rendering/spec';
+import {createRateLimiter,securityHeaders} from '../../packages/motion-core/security';
 import {detectCapabilities} from './worker';
 import {RenderQueue} from './queue';
 import {ZipFile} from 'yazl';
 import type {Readable} from 'node:stream';
 const maxBody=2*1024*1024;
 const json=(res:ServerResponse,status:number,data:unknown)=>{
-  res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));
+  res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store',...securityHeaders});res.end(JSON.stringify(data));
 };
+// Batas sederhana untuk worker lokal satu pengguna: maks 60 POST per menit.
+const allowPost=createRateLimiter(60,60000);
 function localRequest(req:IncomingMessage){
   const ip=req.socket.remoteAddress??'';
   if(!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(ip))return false;
@@ -38,6 +41,7 @@ export function createRenderApi(queue=new RenderQueue(),capabilityProbe=detectCa
       if(!localRequest(req)){json(res,403,{error:'Render worker hanya tersedia melalui koneksi lokal.'});return;}
       queue.prune();
       const method=req.method??'GET';
+      if(method==='POST'&&!allowPost(req.socket.remoteAddress??'local')){json(res,429,{error:'Terlalu banyak permintaan. Coba lagi sebentar lagi.'});return;}
       if(url==='/api/render/capabilities'&&method==='GET'){json(res,200,await capabilities());return;}
       if(url==='/api/render/jobs'&&method==='GET'){json(res,200,queue.list());return;}
       if(url==='/api/render/batch'&&method==='POST'){
@@ -53,7 +57,7 @@ export function createRenderApi(queue=new RenderQueue(),capabilityProbe=detectCa
         if(files.some(f=>!f.job||!f.result)){json(res,409,{error:'Sebagian file belum tersedia atau sudah kedaluwarsa.'});return;}
         const release=queue.pin(ids),archive=new ZipFile();
         res.on('close',()=>{(archive.outputStream as Readable).destroy();release();});archive.on('error',()=>{release();res.destroy();});archive.outputStream.on('error',()=>{release();res.destroy();});
-        res.writeHead(200,{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="vectoria-batch.zip"','Cache-Control':'no-store'});
+        res.writeHead(200,{...securityHeaders,'Content-Type':'application/zip','Content-Disposition':'attachment; filename="vectoria-batch.zip"','Cache-Control':'no-store'});
         archive.outputStream.pipe(res);
         files.forEach((f,i)=>archive.addFile(f.result!.path,String(i+1).padStart(2,'0')+'-'+safeName(f.job!.name)+'.'+f.job!.settings.format,{compress:false}));
         archive.addBuffer(Buffer.from(JSON.stringify(files.map(f=>({id:f.job!.id,name:f.job!.name,metadata:f.job!.metadata})),null,2)),'manifest.json');
@@ -77,7 +81,7 @@ export function createRenderApi(queue=new RenderQueue(),capabilityProbe=detectCa
         if(!result){json(res,409,{error:'File belum selesai.'});return;}
         const path=action==='download'?result.path:result.thumbnail;
         const size=(await stat(path)).size;
-        const headers:Record<string,string|number>={'Content-Type':action==='download'?mediaType(job.settings.format):'image/png','Content-Length':size,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
+        const headers:Record<string,string|number>={...securityHeaders,'Content-Type':action==='download'?mediaType(job.settings.format):'image/png','Content-Length':size,'Cache-Control':'no-store'};
         if(action==='download')headers['Content-Disposition']='attachment; filename="'+safeName(job.name)+'.'+job.settings.format+'"';
         const stream=createReadStream(path);stream.on('error',()=>res.destroy());res.on('close',()=>stream.destroy());res.writeHead(200,headers);stream.pipe(res);return;
       }
