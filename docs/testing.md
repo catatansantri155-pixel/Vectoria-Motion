@@ -12,3 +12,10 @@ Video rendering tests are deferred until the video renderer is implemented.
 - Local result: TypeScript, ESLint, build and 16/16 tests passed (13 core and 3 DOM integration tests).
 - Development dependencies updated to Vitest 5.1.2 and Playwright 1.55.1; local npm audit reported zero known vulnerabilities at verification time.
 - Browser tests can run on supported GitHub Actions runners; local browser sandbox remains a limitation.
+
+## V3 verification
+
+- 24 presets × 4 viewport presets × 5 frame rates = 480 deterministic combinations, plus generator matrix, boundary/mode tests, and per-parameter output tests.
+- Validation asserts supported ranges, steps, enums, hex colors, migration from V2 and valid scene roundtrips.
+- DOM tests cover filter/pagination, preset selection, wave control/reset, and gradient preview/export parity.
+- Browser E2E scenarios include preset search, editing and reopening a saved V3 project, on desktop/mobile.

@@ -3,7 +3,7 @@ import {createScene,frameCount,frameTime,frameIndex,nextFrame,frameRates,kinds,v
 import {renderFrame,renderFrameSvg} from '../packages/motion-core/render';
 import {readProjects} from '../packages/motion-core/storage';
 describe('V2 deterministic motion',()=>{
-  it('evaluates 120 template, viewport and FPS combinations deterministically',()=>{
+  it('evaluates all generator, viewport and FPS combinations deterministically',()=>{
     let combinations=0;
     for(const kind of kinds)for(const viewport of viewportPresets)for(const fps of frameRates){
       const scene:Scene={...createScene(kind,'test'),width:viewport.width,height:viewport.height,fps};
@@ -17,7 +17,7 @@ describe('V2 deterministic motion',()=>{
       expect(frameIndex(scene,frameTime(scene,last))).toBe(last);
       combinations++;
     }
-    expect(combinations).toBe(120);
+    expect(combinations).toBe(kinds.length*viewportPresets.length*frameRates.length);
   });
   it('keeps the final sample inside duration and loops indices',()=>{
     const s={...createScene('geometry','test'),duration:2};
@@ -43,7 +43,7 @@ describe('V2 deterministic motion',()=>{
   it('migrates legacy saved scenes without changing ID or colors',()=>{
     const legacy={version:1,id:'old',name:'Old',kind:'orbit',duration:8,color:'#ffffff',background:'#000000',intensity:60};
     const s=migrateScene(legacy);
-    expect(s).toMatchObject({version:2,id:'old',name:'Old',color:'#ffffff',fps:30,width:1920});
+    expect(s).toMatchObject({version:3,id:'old',name:'Old',color:'#ffffff',fps:30,width:1920});
     expect(readProjects({getItem:()=>JSON.stringify([legacy])})).toEqual([s]);
   });
   it('validates imports and restores a serialized scene',()=>{
