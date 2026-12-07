@@ -1,13 +1,13 @@
 import {useState} from 'react';
-import {Download,Save,Pause,Play,RotateCcw,SkipBack,SkipForward,Image,Undo2,Redo2} from 'lucide-react';
+import {Download,Save,Pause,Play,RotateCcw,SkipBack,SkipForward,Image,Undo2,Redo2,Film} from 'lucide-react';
 import {frameCount,frameIndex,frameTime,nextFrame,frameRates,viewportPresets,retimeScene,type Scene,type FrameRate} from '../../packages/motion-core';
 import type {Layer} from '../../packages/motion-core/layers';
 import {LayerPanel} from './LayerPanel';
 import {LayerProperties} from './LayerProperties';
 import {KeyframePanel} from './KeyframePanel';
 import {CanvasViewport} from './CanvasViewport';
-interface Props {scene:Scene;time:number;playing:boolean;setPlaying:(value:boolean)=>void;seek:(time:number)=>void;change:(next:Scene)=>void;onSave:()=>void;onDownload:()=>void;onFrame:()=>void;notice:string;undo?:()=>void;redo?:()=>void;canUndo?:boolean;canRedo?:boolean;autosaveStatus?:string;}
-export function Editor({scene,time,playing,setPlaying,seek,change,onSave,onDownload,onFrame,notice,undo,redo,canUndo,canRedo,autosaveStatus}:Props){
+interface Props {scene:Scene;time:number;playing:boolean;setPlaying:(value:boolean)=>void;seek:(time:number)=>void;change:(next:Scene)=>void;onSave:()=>void;onDownload:()=>void;onFrame:()=>void;onRender?:()=>void;notice:string;undo?:()=>void;redo?:()=>void;canUndo?:boolean;canRedo?:boolean;autosaveStatus?:string;}
+export function Editor({scene,time,playing,setPlaying,seek,change,onSave,onDownload,onFrame,onRender,notice,undo,redo,canUndo,canRedo,autosaveStatus}:Props){
   const [selection,setSelection]=useState<string[]>(()=>scene.layers.length?[scene.layers[0].id]:[]);
   const index=frameIndex(scene,time),count=frameCount(scene);
   const selected=selection.filter(id=>scene.layers.some(l=>l.id===id));
@@ -18,7 +18,7 @@ export function Editor({scene,time,playing,setPlaying,seek,change,onSave,onDownl
   const fps=(value:FrameRate)=>change(retimeScene(scene,scene.duration,value));
   const pick=(id:string)=>{const l=scene.layers.find(l=>l.id===id);if(l)setSelection(l.groupId?scene.layers.filter(x=>x.groupId===l.groupId).map(x=>x.id):[id]);};
   return <>
-    <div className="row-heading editor-heading"><div><span className="eyebrow">PROFESSIONAL EDITOR · V4</span><h1>{scene.name||'Motion tanpa judul'}</h1><small className="autosave-label">{autosaveStatus??'Penyimpanan lokal'}</small></div><div className="actions"><button className="secondary" disabled={!canUndo} aria-label="Undo" onClick={undo}><Undo2 size={16}/></button><button className="secondary" disabled={!canRedo} aria-label="Redo" onClick={redo}><Redo2 size={16}/></button><button className="secondary" onClick={onFrame}><Image size={16}/> Frame SVG</button><button className="secondary" onClick={onDownload}><Download size={16}/> Scene JSON</button><button className="primary" onClick={onSave}><Save size={16}/> Simpan</button></div></div>
+    <div className="row-heading editor-heading"><div><span className="eyebrow">PROFESSIONAL EDITOR · V5</span><h1>{scene.name||'Motion tanpa judul'}</h1><small className="autosave-label">{autosaveStatus??'Penyimpanan lokal'}</small></div><div className="actions"><button className="secondary" disabled={!canUndo} aria-label="Undo" onClick={undo}><Undo2 size={16}/></button><button className="secondary" disabled={!canRedo} aria-label="Redo" onClick={redo}><Redo2 size={16}/></button><button className="secondary" onClick={onFrame}><Image size={16}/> Frame SVG</button><button className="secondary" onClick={onDownload}><Download size={16}/> Scene JSON</button>{onRender&&<button className="primary" onClick={onRender}><Film size={16}/> Render video</button>}<button className="secondary" onClick={onSave}><Save size={16}/> Simpan</button></div></div>
     {notice&&<p role="status" className="notice">{notice}</p>}
     <div className="editor-layout"><LayerPanel scene={scene} selected={selected} select={setSelection} change={change}/>
       <div className="editor-center"><div className="editor-canvas"><div className="canvas-meta"><span>PREVIEW · {scene.width} × {scene.height}</span><span>{scene.fps} FPS</span></div>
@@ -29,12 +29,12 @@ export function Editor({scene,time,playing,setPlaying,seek,change,onSave,onDownl
       </div>
       <div className="properties v4-properties"><h3>Komposisi</h3>
         <label>Nama proyek<input maxLength={120} value={scene.name} onChange={e=>update('name',e.target.value)}/></label>
-        <label>Resolusi<select value={scene.width+'x'+scene.height} onChange={e=>{const p=viewportPresets.find(v=>v.width+'x'+v.height===e.target.value);if(p)change({...scene,width:p.width,height:p.height});}}>{viewportPresets.map(v=><option key={v.width+'x'+v.height} value={v.width+'x'+v.height}>{v.name}</option>)}</select></label>
+        <label>Resolusi<select value={scene.width+'x'+scene.height} onChange={e=>{const p=viewportPresets.find(v=>v.width+'x'+v.height===e.target.value);if(p)change({...scene,width:p.width,height:p.height});}}>{!viewportPresets.some(v=>v.width===scene.width&&v.height===scene.height)&&<option value={scene.width+'x'+scene.height}>Custom · {scene.width}×{scene.height}</option>}{viewportPresets.map(v=><option key={v.width+'x'+v.height} value={v.width+'x'+v.height}>{v.name}</option>)}</select></label>
         <div className="property-row"><label>FPS<select value={scene.fps} onChange={e=>fps(+e.target.value as FrameRate)}>{frameRates.map(f=><option key={f}>{f}</option>)}</select></label><label>Background<input type="color" value={scene.background} onChange={e=>update('background',e.target.value)}/></label></div>
         <label>Durasi · {scene.duration.toFixed(2)} detik<input type="range" min="1" max="60" step="1" value={scene.duration} onChange={e=>{change(retimeScene(scene,+e.target.value,scene.fps));seekFrame(0);}}/></label>
         {layer?<LayerProperties key={layer.id} layer={layer} frame={index} frameCount={count} change={changeLayer}/>:<p className="muted">Pilih atau tambahkan layer.</p>}
       </div>
     </div>
-    <p className="muted">Canvas guides hanya untuk editor. Frame SVG memuat komposisi dan transformasi layer; ekspor video akan tersedia pada fase berikutnya.</p>
+    <p className="muted">Canvas guides hanya untuk editor. Frame SVG memuat komposisi dan transformasi layer. Gunakan Render video untuk encoding MP4, WebM atau MOV yang didukung worker.</p>
   </>;
 }

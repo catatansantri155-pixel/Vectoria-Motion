@@ -26,3 +26,10 @@ Video rendering tests are deferred until the video renderer is implemented.
 - Core tests for layer visibility/order, unique gradient IDs, transform and color interpolation, hold/smooth easing, keyframe retiming, V3 migration, validation limits, and undo/redo.
 - DOM tests for layer add/transform/lock/hide/duplicate/delete, grouping/reorder, keyframe editing and interpolation, RGB color, and view-only guides.
 - Browser scenarios cover multi-layer creation, keyframes, undo, autosave recovery on reload and responsive viewport.
+
+## V5 verification
+
+- Unit tests cover output parameter limits, codec args, Adobe Stock presets, sequential queue, progress, queued/active cancellation, retry and failure.
+- Real render checks validate installed codecs, Full HD 1920×1080 (5 seconds, 120 frames), UHD 3840×2160 (1 second, 24 frames), WebM VP9 and MOV ProRes.
+- Browser E2E covers real render queue, ffprobe validation and file download using a small native resolution, on desktop and mobile.
+- Chromium capture is performed on the supported runner; local environment may restrict launching Chromium.

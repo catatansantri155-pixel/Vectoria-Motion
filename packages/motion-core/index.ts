@@ -5,6 +5,9 @@ export type {Easing,Layer} from './layers';
 export const frameRates = [24,25,30,50,60] as const;
 export type FrameRate = typeof frameRates[number];
 export const viewportPresets = [{name:'Full HD · 16:9',width:1920,height:1080},{name:'4K UHD · 16:9',width:3840,height:2160},{name:'Vertical · 9:16',width:1080,height:1920},{name:'Square · 1:1',width:1080,height:1080}] as const;
+export function validViewport(width:unknown,height:unknown):boolean {
+  return typeof width==='number'&&typeof height==='number'&&Number.isInteger(width)&&Number.isInteger(height)&&width>=240&&height>=240&&width<=4096&&height<=4096&&width%2===0&&height%2===0&&width*height<=4096*2304;
+}
 export const easings = ['linear','smooth'] as const;
 export interface Scene {version:4;id:string;name:string;duration:number;background:string;fps:FrameRate;width:number;height:number;layers:Layer[]}
 type LegacyScene={version:1|2|3;id:string;name:string;kind:Kind;duration:number;color:string;background:string;intensity:number;fps?:FrameRate;width?:number;height?:number;seed?:number;easing?:Easing;params?:Params};
@@ -44,7 +47,7 @@ function validBase(s:Partial<Scene|LegacyScene>){
   return typeof s.id==='string'&&s.id.length>0&&s.id.length<=128&&typeof s.name==='string'&&s.name.length<=120&&typeof s.duration==='number'&&Number.isFinite(s.duration)&&s.duration>=1&&s.duration<=60&&validColor(s.background);
 }
 function validTiming(s:Partial<Scene|LegacyScene>){
-  return frameRates.includes(s.fps as FrameRate)&&viewportPresets.some(v=>v.width===s.width&&v.height===s.height)&&Math.abs((s.duration??0)*(s.fps??0)-Math.round((s.duration??0)*(s.fps??0)))<1e-7;
+  return frameRates.includes(s.fps as FrameRate)&&validViewport(s.width,s.height)&&Math.abs((s.duration??0)*(s.fps??0)-Math.round((s.duration??0)*(s.fps??0)))<1e-7;
 }
 export function isScene(value:unknown):value is Scene{
   if(!value||typeof value!=='object')return false;
