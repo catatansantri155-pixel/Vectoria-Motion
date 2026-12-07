@@ -16,3 +16,16 @@ test('landing to editor, edit, save and restore',async({page})=>{
  await expect(page.getByLabel('Nama proyek')).toHaveValue('Uji motion');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
+test('frame timeline, vertical preview and SVG export',async({page})=>{
+ await page.goto('/app');
+ await page.getByRole('button',{name:'Proyek baru'}).click();
+ await page.getByLabel('Resolusi').selectOption('1080x1920');
+ await page.getByLabel('FPS').selectOption('60');
+ await page.getByRole('button',{name:'Ulang dari awal'}).click();
+ await page.getByRole('button',{name:'Frame berikutnya'}).click();
+ await expect(page.getByLabel('Nomor frame')).toHaveValue('2');
+ await expect(page.getByRole('img',{name:'Orbital flow preview'})).toHaveAttribute('viewBox','0 0 300 533.3333333333334');
+ const download=page.waitForEvent('download');
+ await page.getByRole('button',{name:'Frame SVG'}).click();
+ expect((await download).suggestedFilename()).toMatch(/\.svg$/);
+});
