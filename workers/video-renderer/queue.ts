@@ -12,19 +12,25 @@ export class RenderQueue{
   private jobs=new Map<string,Internal>();
   private active=false;
   private stopped=false;
+  private pinned=new Map<string,number>();
   constructor(private worker:Worker=renderVideo){}
   list(){return [...this.jobs.values()].map(i=>({...i.job})).reverse();}
   get(id:string){return this.jobs.get(id)?.job;}
   result(id:string){const i=this.jobs.get(id);return i?.job.status==='completed'?i.result:undefined;}
-  add(request:unknown):RenderJob {
+  pin(ids:string[]){for(const id of ids)this.pinned.set(id,(this.pinned.get(id)??0)+1);let done=false;return()=>{if(done)return;done=true;for(const id of ids){const n=(this.pinned.get(id)??1)-1;if(n>0)this.pinned.set(id,n);else this.pinned.delete(id);}this.prune();};}
+  add(request:unknown):RenderJob {return this.addBatch([request],false)[0];}
+  addBatch(requests:unknown[],group=true,batchId?:string):RenderJob[] {
     if(this.stopped)throw new Error('Worker tidak aktif.');
-    if(!validRequest(request))throw new Error('Scene atau pengaturan render tidak valid.');
-    if([...this.jobs.values()].filter(i=>!terminal(i.job.status)).length>=maxActive)throw new Error('Antrean penuh. Tunggu pekerjaan selesai.');
-    const id=randomUUID(),snapshot:RenderRequest={scene:migrateScene(request.scene)!,settings:{...request.settings}};
-    const job:RenderJob={id,name:snapshot.settings.name,status:'queued',progress:0,framesRendered:0,totalFrames:totalFrames(snapshot.settings),createdAt:Date.now(),settings:snapshot.settings};
-    this.jobs.set(id,{job,request:snapshot,controller:new AbortController()});
+    if(!requests.length||requests.length>maxActive||!requests.every(validRequest))throw new Error('Scene atau pengaturan render tidak valid.');
+    if([...this.jobs.values()].filter(i=>!terminal(i.job.status)).length+requests.length>maxActive)throw new Error('Antrean penuh. Tunggu pekerjaan selesai.');
+    const groupId=group?(batchId??randomUUID()):undefined;
+    const jobs=requests.map(request=>{
+      const id=randomUUID(),snapshot:RenderRequest={scene:migrateScene(request.scene)!,settings:{...request.settings}};
+      const job:RenderJob={id,name:snapshot.settings.name,status:'queued',progress:0,framesRendered:0,totalFrames:totalFrames(snapshot.settings),createdAt:Date.now(),settings:snapshot.settings,...(groupId?{batchId:groupId}:{})};
+      this.jobs.set(id,{job,request:snapshot,controller:new AbortController()});return {...job};
+    });
     this.prune();void this.pump();
-    return {...job};
+    return jobs;
   }
   cancel(id:string):RenderJob {
     const item=this.jobs.get(id);
@@ -37,7 +43,7 @@ export class RenderQueue{
   retry(id:string){
     const item=this.jobs.get(id);
     if(!item||!['failed','cancelled'].includes(item.job.status))throw new Error('Hanya pekerjaan gagal atau dibatalkan yang bisa diulang.');
-    return this.add(item.request);
+    return this.addBatch([item.request],!!item.job.batchId,item.job.batchId)[0];
   }
   private async cleanup(item:Internal){
     if(item.dir){const dir=item.dir;item.dir=undefined;await rm(dir,{recursive:true,force:true}).catch(()=>{});}
@@ -45,7 +51,7 @@ export class RenderQueue{
   prune(){
     const finished=[...this.jobs.values()].filter(i=>terminal(i.job.status)).sort((a,b)=>b.job.createdAt-a.job.createdAt);
     const now=Date.now();
-    finished.forEach((item,index)=>{if(index>=maxRetained||now-item.job.createdAt>retentionMs){this.jobs.delete(item.job.id);void this.cleanup(item);}});
+    finished.forEach((item,index)=>{if(!this.pinned.has(item.job.id)&&(index>=maxRetained||now-item.job.createdAt>retentionMs)){this.jobs.delete(item.job.id);void this.cleanup(item);}});
   }
   async close(){
     this.stopped=true;

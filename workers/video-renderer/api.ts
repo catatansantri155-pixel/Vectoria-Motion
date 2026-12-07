@@ -4,6 +4,8 @@ import {stat} from 'node:fs/promises';
 import {mediaType,validRequest,type Capabilities,type RenderRequest} from '../../packages/rendering/spec';
 import {detectCapabilities} from './worker';
 import {RenderQueue} from './queue';
+import {ZipFile} from 'yazl';
+import type {Readable} from 'node:stream';
 const maxBody=2*1024*1024;
 const json=(res:ServerResponse,status:number,data:unknown)=>{
   res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));
@@ -38,6 +40,25 @@ export function createRenderApi(queue=new RenderQueue(),capabilityProbe=detectCa
       const method=req.method??'GET';
       if(url==='/api/render/capabilities'&&method==='GET'){json(res,200,await capabilities());return;}
       if(url==='/api/render/jobs'&&method==='GET'){json(res,200,queue.list());return;}
+      if(url==='/api/render/batch'&&method==='POST'){
+        const data=await body(req),caps=await capabilities();
+        if(!caps.available){json(res,503,{error:caps.reason??'Worker belum tersedia.'});return;}
+        if(!Array.isArray(data)||!data.length||data.length>5||!data.every(v=>validRequest(v)&&caps.formats.includes(v.settings.format))){json(res,400,{error:'Pilih 1–5 pekerjaan valid.'});return;}
+        json(res,202,queue.addBatch(data));return;
+      }
+      if(url==='/api/render/batch/zip'&&method==='GET'){
+        const ids=new URL(req.url??'','http://localhost').searchParams.get('ids')?.split(',')??[];
+        if(!ids.length||ids.length>5||new Set(ids).size!==ids.length||ids.some(id=>!/^[-a-f0-9]{36}$/.test(id))){json(res,400,{error:'Pilih 1–5 hasil render.'});return;}
+        const files=ids.map(id=>({job:queue.get(id),result:queue.result(id)}));
+        if(files.some(f=>!f.job||!f.result)){json(res,409,{error:'Sebagian file belum tersedia atau sudah kedaluwarsa.'});return;}
+        const release=queue.pin(ids),archive=new ZipFile();
+        res.on('close',()=>{(archive.outputStream as Readable).destroy();release();});archive.on('error',()=>{release();res.destroy();});archive.outputStream.on('error',()=>{release();res.destroy();});
+        res.writeHead(200,{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="vectoria-batch.zip"','Cache-Control':'no-store'});
+        archive.outputStream.pipe(res);
+        files.forEach((f,i)=>archive.addFile(f.result!.path,String(i+1).padStart(2,'0')+'-'+safeName(f.job!.name)+'.'+f.job!.settings.format,{compress:false}));
+        archive.addBuffer(Buffer.from(JSON.stringify(files.map(f=>({id:f.job!.id,name:f.job!.name,metadata:f.job!.metadata})),null,2)),'manifest.json');
+        archive.end({forceZip64Format:true,comment:''});return;
+      }
       if(url==='/api/render/jobs'&&method==='POST'){
         const data=await body(req),caps=await capabilities();
         if(!caps.available){json(res,503,{error:caps.reason??'Worker belum tersedia.'});return;}

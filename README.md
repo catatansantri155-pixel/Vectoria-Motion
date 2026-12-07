@@ -1,6 +1,6 @@
 # Vectoria Motion Studio
 
-Studio motion graphics berbasis web. V7 SVG & Loop dengan React, TypeScript, Vite, SVG, Lucide, Chromium dan FFmpeg. Pengembangan bertahap; tidak ada deployment produksi sebelum persetujuan pemilik.
+Studio motion graphics berbasis web. V8 Batch Production dengan React, TypeScript, Vite, SVG, Lucide, Chromium dan FFmpeg. Pengembangan bertahap; tidak ada deployment produksi sebelum persetujuan pemilik.
 
 ## Menjalankan
 
@@ -37,6 +37,7 @@ Buka URL lokal yang ditampilkan Vite. Video rendering memerlukan FFmpeg dan ffpr
 - Antrean lokal, progres frame, cancel, retry, thumbnail, download, metadata dan preset teknis Adobe Stock.
 - Text-to-motion lokal, palet referensi raster, refinement, variasi dan integrasi OpenAI opsional. Lihat [panduan V6](docs/generation.md).
 - SVG importer sederhana, path draw/morph, repeat/ping-pong, dan analisis batas loop. Lihat [panduan V7](docs/svg-loop.md).
+- Batch variants, selective preview/render, similarity analysis, grouped queue and ZIP64 export. Lihat [panduan V8](docs/batch.md).
 
 ## Arsitektur
 
@@ -55,7 +56,7 @@ Buka URL lokal yang ditampilkan Vite. Video rendering memerlukan FFmpeg dan ffpr
 5. Video renderer (V5): frame capture, FFmpeg, queue, export, validation dan quality presets.
 6. AI integration (V6): structured generation, local fallback, reference palette and refinement.
 7. SVG dan seamless loop (V7): validated shape import, path draw/morph and loop analysis.
-8. Batch production.
+8. Batch production (V8): variations, selective queue, similarity checks and ZIP.
 9. Stock studio.
 10. Security dan release hardening.
 
