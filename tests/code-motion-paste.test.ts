@@ -19,3 +19,12 @@ test('cleans Markdown-wrapped SVG and still rejects active attributes',()=>{
  expect(readMotionCode(wrap(opening+'>'))).toContain('<circle');
  expect(()=>readMotionCode(wrap(opening+' onload="alert(1)">'))).toThrow('onload');
 });
+
+test('finds the SVG in a formatted reply with escaped attributes',()=>{
+ const reply=String.raw`Berikut animasi motor di atas gunung.
+`+'```svg\n'+String.raw`\<svg xmlns=\"http:\/\/www.w3.org\/2000\/svg\" viewBox=\"0 0 1920 1080\"\>\
+&#x20; \<ellipse cx=\"780\" cy=\"945\" rx=\"16\" ry=\"6\"\/\>\
+\</svg\>`+'\n```\nSilakan salin.';
+ expect(readMotionCode(reply)).toContain('<ellipse cx="780" cy="945"');
+ expect(()=>readMotionCode(reply.replace('\\</svg\\>',''))).toThrow('Kode belum lengkap');
+});
