@@ -120,7 +120,7 @@ test('local prompt generation opens editable scene',async({page})=>{
  await page.goto('/app/generate');
  await page.getByLabel('Prompt motion').fill('gelombang biru dengan cahaya ungu');
  await page.getByRole('button',{name:'Generate motion'}).click();
- await expect(page.getByText('Template lokal',{exact:true})).toBeVisible();
+ await expect(page.getByText('Template lokal',{exact:true}).filter({visible:true})).toBeVisible();
  await page.getByRole('button',{name:'Buka editor'}).click();
  await expect(page.getByLabel('Nama proyek')).toHaveValue('gelombang biru dengan cahaya ungu');
 });
