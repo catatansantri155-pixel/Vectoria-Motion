@@ -1,31 +1,73 @@
-import {useState} from 'react';
-import {BadgeCheck,FolderOpen,KeyRound,ShieldCheck,Trash2} from 'lucide-react';
+import {useEffect,useState} from 'react';
 import type {Scene} from '../../packages/motion-core';
-import {assetStats,assetStatuses,readAssets} from '../../packages/motion-core/stock';
-import {activateLicense,clearLicense,licenseTiers,readLicense,tierFeatures,tierLabels,type LicenseTier} from '../../packages/motion-core/license';
-const statusLabels:Record<string,string>={draft:'Draft','rendered':'Sudah render','qc-passed':'Lolos QC',submitted:'Submitted',approved:'Approved',rejected:'Rejected'};
-export function AdminDashboard({projects}:{projects:Scene[]}){
- const [license,setLicense]=useState(()=>readLicense(localStorage));
- const [code,setCode]=useState('');
- const [notice,setNotice]=useState('');
- const assets=readAssets(localStorage),stats=assetStats(assets);
- const tier: LicenseTier=license?.tier??'free';
- const totalLayers=projects.reduce((n,p)=>n+p.layers.length,0);
- const activate=()=>{try{const next=activateLicense(localStorage,code);setLicense(next);setCode('');setNotice('Lisensi '+tierLabels[next.tier]+' aktif untuk '+next.owner+'.');}catch(e){setNotice(e instanceof Error?e.message:'Aktivasi gagal.');}};
- const checklist=[{label:'Build rilis 1.0.0 terverifikasi (typecheck, lint, test, build)',done:true},{label:'Proyek tersimpan di perangkat ('+projects.length+' proyek)',done:projects.length>0},{label:'Ada aset yang lolos QC ('+stats.byStatus['qc-passed']+' aset)',done:stats.byStatus['qc-passed']>0},{label:'Lisensi berbayar aktif (tier sekarang: '+tierLabels[tier]+')',done:tier!=='free'},{label:'Render worker lokal diperiksa dari Render Studio sebelum distribusi',done:false},{label:'Deploy frontend ke Pages dan render worker ke VPS/container (bukan hosting statis saja)',done:false}];
- return <><div className="dash-title"><div><span className="eyebrow">V10 · ADMIN & RILIS</span><h1>Admin Dashboard</h1><p>Ringkasan lokal, lisensi, dan kesiapan rilis Vectoria Motion Studio.</p></div></div>
- {notice&&<p role="status" className="notice">{notice}</p>}
- <div className="stats"><div><FolderOpen/><span><strong>{projects.length}</strong> Proyek · {totalLayers} layer</span></div><div><BadgeCheck/><span><strong>{stats.total}</strong> Aset terlacak · {stats.approved} approved</span></div><div><ShieldCheck/><span><strong>{tierLabels[tier]}</strong> Tier lisensi aktif</span></div></div>
- <div className="render-layout"><section className="properties"><h3><KeyRound size={16}/> Lisensi lokal</h3>
- {license?<><p>Status: <strong>{tierLabels[license.tier]}</strong></p><p className="muted">Pemilik {license.owner} · aktif sejak {new Date(license.activatedAt).toLocaleString('id-ID')}</p><code>{license.code}</code><button className="secondary" onClick={()=>{clearLicense(localStorage);setLicense(null);setNotice('Lisensi dinonaktifkan; kembali ke tier Free.');}}><Trash2 size={15}/> Nonaktifkan lisensi</button></>:<><label>Kode lisensi<input value={code} onChange={e=>setCode(e.target.value)} placeholder="VM-PRO-NAMA-CHECKSUM" autoComplete="off"/></label><button className="primary" disabled={!code.trim()} onClick={activate}>Aktifkan lisensi</button><p className="muted">Belum punya kode? Studio tetap dapat dicoba gratis dengan tier Free. Lisensi Personal/Pro dijual sekali beli di luar aplikasi.</p></>}
- <h3>Fitur per tier</h3>{licenseTiers.map(t=><div key={t} className="stock-checks"><strong>{tierLabels[t]}{t===tier?' · aktif':''}</strong><small>{tierFeatures[t].join(' · ')}</small></div>)}
- <small>Validasi lisensi berjalan offline di perangkat dengan checksum deterministik. Ini bukan DRM server dan tidak menggantikan verifikasi pembayaran.</small>
- </section>
- <section className="render-right"><div className="stock-checks"><div className="panel-title"><ShieldCheck size={16}/><h3>Checklist rilis 1.0.0</h3></div>
- {checklist.map(c=><div key={c.label}><BadgeCheck size={15} className={c.done?'':'not-pass'}/><span>{c.label}</span></div>)}
- <small>Item manual tetap ditandai belum selesai sampai benar-benar dilakukan di lingkungan target. Lihat docs/release.md untuk langkah deploy Pages + VPS dan batasan yang jujur.</small></div>
- <div className="stock-checks"><div className="panel-title"><BadgeCheck size={16}/><h3>Statistik aset per status</h3></div>
- {assetStatuses.map(s=><div key={s}><BadgeCheck size={15}/><span><strong>{statusLabels[s]}:</strong> {stats.byStatus[s]} aset</span></div>)}
- <small>Semua data pada halaman ini dibaca dari penyimpanan lokal browser yang sama dengan Proyek dan Stock Studio; tidak ada data yang dikirim ke server.</small></div>
- </section></div></>;
+import {assetStats,readAssets} from '../../packages/motion-core/stock';
+
+type Status={configured:boolean;admin:boolean;required:boolean;tier:string};
+type RecordInfo={owner:string;tier:string;activated:boolean;revoked:boolean};
+async function releaseApi<T>(path:string,data?:object):Promise<T>{
+  const response=await fetch('/api/release/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:undefined);
+  const result=await response.json();
+  if(!response.ok)throw Error(result.error??'Layanan lisensi tidak tersedia.');
+  return result as T;
+}
+export function AdminDashboard({projects,activationOnly=false}:{projects:Scene[];activationOnly?:boolean}){
+  const [status,setStatus]=useState<Status|null>(null);
+  const [records,setRecords]=useState<RecordInfo[]>([]);
+  const [password,setPassword]=useState('');
+  const [code,setCode]=useState('');
+  const [issued,setIssued]=useState('');
+  const [owner,setOwner]=useState('');
+  const [tier,setTier]=useState('personal');
+  const [message,setMessage]=useState('');
+  const [busy,setBusy]=useState(false);
+  const load=async()=>{
+    const next=await releaseApi<Status>('status');setStatus(next);
+    setRecords(next.admin&&!activationOnly?await releaseApi<RecordInfo[]>('licenses'):[]);
+  };
+  useEffect(()=>{
+    let live=true;
+    void releaseApi<Status>('status').then(async next=>{
+      if(!live)return;
+      setStatus(next);
+      if(next.admin&&!activationOnly){
+        const items=await releaseApi<RecordInfo[]>('licenses');
+        if(live)setRecords(items);
+      }
+    }).catch(()=>{if(live)setMessage('Layanan lisensi tersedia melalui server lokal Vectoria.');});
+    return()=>{live=false;};
+  },[activationOnly]);
+  const run=async(work:()=>Promise<void>)=>{
+    setBusy(true);setMessage('');
+    try{await work();await load();}catch(error){setMessage((error as Error).message);}
+    finally{setBusy(false);}
+  };
+  const stats=assetStats(readAssets(localStorage));
+  return <div className="properties">
+    <h1>{activationOnly?'Aktivasi lisensi':'Admin Dashboard'}</h1>
+    {message&&<p role="status">{message}</p>}
+    {status&&<p>Tier perangkat {status.tier} · {status.required?'mode lisensi aktif':'mode studio lokal'}</p>}
+    {activationOnly&&<form className="properties" onSubmit={event=>{event.preventDefault();void run(async()=>{await releaseApi('activate',{code});setCode('');setMessage('Lisensi aktif di browser ini.');});}}>
+      <label>Kode lisensi<input type="password" autoComplete="off" value={code} onChange={e=>setCode(e.target.value)} maxLength={80}/></label>
+      <button className="primary" disabled={!code||busy}>Aktifkan lisensi</button>
+    </form>}
+    {!activationOnly&&status?.configured&&!status.admin&&<form className="properties" onSubmit={event=>{event.preventDefault();const value=password;setPassword('');void run(async()=>{await releaseApi('login',{password:value});});}}>
+      <label>Kata sandi admin<input type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)}/></label>
+      <button className="primary" disabled={!password||busy}>Masuk admin</button>
+    </form>}
+    {!activationOnly&&status&&!status.configured&&<p>Setel kata sandi admin di konfigurasi server untuk membuka dashboard.</p>}
+    {!activationOnly&&status?.admin&&<>
+      <p>{projects.length} proyek lokal · {stats.total} aset terlacak · {stats.approved} disetujui</p>
+      <form className="properties" onSubmit={event=>{event.preventDefault();setIssued('');void run(async()=>{const result=await releaseApi<{code:string}>('issue',{owner,tier});setIssued(result.code);});}}>
+        <label>ID pemilik<input value={owner} onChange={e=>setOwner(e.target.value)} maxLength={120}/></label>
+        <label>Tier<select value={tier} onChange={e=>setTier(e.target.value)}><option value="personal">Personal</option><option value="pro">Pro</option></select></label>
+        <button className="primary" disabled={!owner||busy}>Terbitkan kode</button>
+        {issued&&<label>Kode baru. Salin sebelum meninggalkan halaman.<input readOnly value={issued} onFocus={event=>event.currentTarget.select()}/></label>}
+      </form>
+      <ul>{records.map(record=><li key={record.owner}>
+        {record.owner} · {record.tier} · {record.revoked?'Dicabut':record.activated?'Terikat pada browser':'Menunggu aktivasi'}
+        {!record.revoked&&<button type="button" className="secondary compact" disabled={busy} onClick={()=>{if(confirm('Cabut lisensi '+record.owner+'?'))void run(async()=>{await releaseApi('revoke',{owner:record.owner});setIssued('');});}}>Cabut</button>}
+      </li>)}</ul>
+      <button className="secondary" disabled={busy} onClick={()=>void run(async()=>{await releaseApi('logout',{});setIssued('');})}>Keluar admin</button>
+    </>}
+  </div>;
 }

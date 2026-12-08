@@ -1,4 +1,4 @@
-# V10 Final Release — Vectoria Motion Studio 1.0.0
+# V10 — Vectoria Motion Studio 1.0.1
 
 ## Release checklist
 
@@ -32,17 +32,19 @@ The studio has two parts with different hosting requirements:
 
 - JSON imports (scene, stock assets, stock metadata) pass through `packages/motion-core/security.ts`: payload size limits, prototype-pollution keys (`__proto__`, `constructor`, `prototype`) rejected at any depth, depth/node/string caps, then the existing schema validators remain the authority.
 - Both worker APIs only accept loopback hosts/origins, cap request bodies (render 2 MB, AI 20 KB), send `nosniff`/`DENY` framing/CSP `default-src 'none'` headers, and the render API rate-limits POSTs (60/minute, local single-user assumption).
-- There is deliberately **no** cloud authentication, multi-user account system, or server-side entitlement check in 1.0.0.
+- The local administration API uses an expiring HttpOnly session cookie and a rate-limited password check. Cloud authentication and multi-tenant job isolation are outside the local release.
 
 ## Licensing notes
 
-Licenses are local and offline (`packages/motion-core/license.ts`): Free (try free), Personal and Pro (one-time purchase, sold outside the app). A code is `VM-TIER-OWNER-CHECKSUM` where the checksum is a deterministic FNV-1a/djb2 pair over owner + tier + a product salt. This is a convenience/activation record stored in localStorage — it is **not** DRM and cannot stop a technical user from bypassing tier gates. Paid enforcement would require a license server, which is out of scope for 1.0.0.
+Set `VECTORIA_ADMIN_PASSWORD` to a unique password of at least 16 characters in the server process environment. Open `/admin` to sign in, issue or revoke licenses. Activate the one-time code in Settings. Each normalized owner ID can have one active entitlement, and each code binds once to a browser cookie. Clearing cookies requires revocation and reissue by the operator. Back up the registry configured by `VECTORIA_LICENSE_FILE` (default `.vectoria/licenses.json`). The registry stores token hashes with owner IDs. Legacy checksummed codes have no effect on server entitlements.
+
+Set `VECTORIA_REQUIRE_LICENSE=1` to enable local server enforcement. Free permits single exports up to 1280×720, Personal permits Full HD and batch, and Pro permits all supported dimensions. Default local studio mode permits rendering without a code. This deployment assumes one trusted workstation and worker process. For online sales, use an operator-controlled service, authenticated accounts, tenant isolation, HTTPS, and a persistent transactional registry.
 
 ## Known limitations (honest list)
 
 - No automatic submission to Adobe Stock or any marketplace; Stock Studio prepares metadata, QC and tracking only.
 - Render queue and rendered files are temporary (worker memory/disk retention); restarting the worker loses queued jobs.
 - No browser-only video encoding, transparent video, or PNG-sequence ZIP export.
-- Projects, stock catalog and license live in the browser's localStorage; clearing site data deletes them. Export JSON regularly.
+- Projects and stock catalog use browser localStorage. Activated browser credentials use an HttpOnly cookie and the license registry lives on the local server.
 - Loop seamlessness and batch similarity are raster heuristics, not perceptual guarantees.
 - Group layers are selection/bulk-action groups, not nested transforms; keyframes do not guarantee a seamless loop when the end frame differs.

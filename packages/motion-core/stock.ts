@@ -8,7 +8,7 @@ import type {LoopMetrics} from './loop';
 
 export const stockCategories=['Abstract','Animals','Backgrounds','Business','Education','Food','Nature','Patterns','Technology','Textures'] as const;
 export type StockCategory=typeof stockCategories[number];
-export const maxKeywords=49,minKeywords=5,maxTitleLength=200,minTitleLength=5,maxDescriptionLength=1000;
+export const maxKeywords=50,minKeywords=1,maxTitleLength=70,minTitleLength=1,maxDescriptionLength=1000;
 export type MetadataStatus='draft'|'ready';
 export interface StockMetadata{id:string;projectId:string;title:string;description:string;category:StockCategory|'';keywords:string[];releases:string[];status:MetadataStatus}
 export interface MetadataIssue{field:'title'|'description'|'category'|'keywords'|'releases';severity:'error'|'warning';code:string;message:string}
@@ -24,28 +24,28 @@ export function colorKeyword(hex:string):string{
   for(const [candidate,name] of colorNames){const value=parseInt(candidate.slice(1),16);let d=0;for(const shift of [16,8,0])d+=Math.abs(((target>>shift)&255)-((value>>shift)&255));if(d<distance){distance=d;best=name;}}
   return best;
 }
-const stopwords=new Set(['the','a','an','of','dan','yang','di','ke','dari','untuk','dengan','motion','studio','vectoria']);
 export function suggestKeywords(scene:Scene):string[]{
   if(!isScene(scene))throw Error('Scene tidak valid.');
   const found:string[]=[];
   const add=(word:string)=>{const w=word.trim().toLowerCase();if(w&&!found.includes(w))found.push(w);};
-  for(const layer of scene.layers)for(const word of kindKeywords[layer.kind])add(word);
+  const active=scene.layers.filter(layer=>layer.visible&&layer.transform.opacity>0);
+  for(const layer of active)for(const word of layer.svg?['vector shapes','path animation']:kindKeywords[layer.kind])add(word);
   for(const word of genericKeywords)add(word);
-  if(scene.loopMode==='pingpong')add('ping pong loop');else add('seamless loop');
+  if(scene.loopMode==='pingpong')add('ping pong loop');
   add(scene.height>scene.width?'vertical video':scene.height===scene.width?'square video':'horizontal video');
-  for(const layer of scene.layers){add(colorKeyword(layer.color));add(colorKeyword(scene.background));}
-  for(const word of scene.name.toLowerCase().split(/[^a-z0-9]+/))if(word.length>2&&!stopwords.has(word))add(word);
+  for(const layer of active)add(colorKeyword(layer.color));
+  add(colorKeyword(scene.background));
   return found.slice(0,maxKeywords);
 }
 const titleCase=(text:string)=>text.replace(/\b\w/g,c=>c.toUpperCase());
 export function generateMetadata(scene:Scene,id:string=crypto.randomUUID()):StockMetadata{
   if(!isScene(scene))throw Error('Scene tidak valid.');
-  const kinds=[...new Set(scene.layers.map(l=>l.kind))];
+  const kinds=[...new Set(scene.layers.filter(l=>l.visible&&l.transform.opacity>0).map(l=>l.kind))];
   const names=kinds.map(k=>generatorRegistry[k].name);
   const orientation=scene.height>scene.width?'Vertical':scene.height===scene.width?'Square':'Widescreen';
-  const title=(titleCase(scene.name.trim()||names[0])+' — '+names.join(' & ')+' Motion Background '+orientation).slice(0,maxTitleLength);
-  const description=('Animated '+names.join(', ').toLowerCase()+' motion graphics background. '+scene.width+'x'+scene.height+' at '+scene.fps+' fps, '+scene.duration+' seconds, '+(scene.loopMode==='pingpong'?'ping-pong loop':'seamless looping')+', '+scene.layers.length+' layer'+(scene.layers.length>1?'s':'')+'. Suitable for video projects, presentations, websites and social media backgrounds.').slice(0,maxDescriptionLength);
-  return {id,projectId:scene.id,title,description,category:categoryForKind[scene.layers[0].kind],keywords:suggestKeywords(scene),releases:[],status:'draft'};
+  const title=titleCase([orientation,...names,'Motion Background'].join(' ')).slice(0,maxTitleLength);
+  const description='Animated '+(names.join(', ').toLowerCase()||'motion')+' background in '+orientation.toLowerCase()+' format.';
+  return {id,projectId:scene.id,title,description,category:kinds.length?categoryForKind[kinds[0]]:'Abstract',keywords:suggestKeywords(scene),releases:[],status:'draft'};
 }
 export function validMetadataShape(value:unknown):value is StockMetadata{
   if(!value||typeof value!=='object')return false;
@@ -123,11 +123,12 @@ export const assetStatuses=['draft','rendered','qc-passed','submitted','approved
 export type AssetStatus=typeof assetStatuses[number];
 export const assetFormats=['mp4','webm','mov','svg','json'] as const;
 export type AssetFormat=typeof assetFormats[number];
-export interface StockAsset{id:string;fileName:string;projectId:string;format:AssetFormat;width:number;height:number;status:AssetStatus;createdAt:number;updatedAt:number;metadataId:string|null}
+export interface StockAsset{id:string;fileName:string;projectId:string;format:AssetFormat;width:number;height:number;status:AssetStatus;createdAt:number;updatedAt:number;metadataId:string|null;renderJobId?:string;reviewed?:boolean}
 export const assetTransitions:Record<AssetStatus,AssetStatus[]>={draft:['rendered'],'rendered':['qc-passed','draft'],'qc-passed':['submitted','rendered'],submitted:['approved','rejected'],approved:[],rejected:['draft','rendered']};
 export function validAsset(value:unknown):value is StockAsset{
   if(!value||typeof value!=='object')return false;
   const a=value as Partial<StockAsset>;
+  if(a.renderJobId!==undefined&&!validId(a.renderJobId)||a.reviewed!==undefined&&typeof a.reviewed!=='boolean')return false;
   return validId(a.id)&&typeof a.fileName==='string'&&a.fileName.length>0&&a.fileName.length<=160&&typeof a.projectId==='string'&&a.projectId.length>0&&a.projectId.length<=128&&assetFormats.includes(a.format as AssetFormat)&&Number.isInteger(a.width)&&Number.isInteger(a.height)&&(a.width??0)>=0&&(a.height??0)>=0&&assetStatuses.includes(a.status as AssetStatus)&&Number.isFinite(a.createdAt)&&Number.isFinite(a.updatedAt)&&(a.metadataId===null||validId(a.metadataId));
 }
 export function createAsset(input:{fileName:string;projectId:string;format:AssetFormat;width:number;height:number;metadataId?:string|null},id:string=crypto.randomUUID(),now:number=Date.now()):StockAsset{
@@ -149,6 +150,7 @@ export function removeAsset(list:StockAsset[],id:string):StockAsset[]{return lis
 export function transitionAsset(list:StockAsset[],id:string,status:AssetStatus,now:number=Date.now()):StockAsset[]{
   const current=list.find(a=>a.id===id);if(!current)throw Error('Aset tidak ditemukan.');
   if(!assetTransitions[current.status].includes(status))throw Error('Transisi status '+current.status+' → '+status+' tidak diizinkan.');
+  if(status==='qc-passed'&&current.renderJobId&&!current.reviewed)throw Error('Selesaikan pemeriksaan video dan simpan ulang hasil QC.');
   return list.map(a=>a.id===id?{...a,status,updatedAt:now}:a);
 }
 export function filterAssets(list:StockAsset[],status:AssetStatus|'all'):StockAsset[]{return status==='all'?[...list]:list.filter(a=>a.status===status);}
