@@ -28,3 +28,12 @@ test('finds the SVG in a formatted reply with escaped attributes',()=>{
  expect(readMotionCode(reply)).toContain('<ellipse cx="780" cy="945"');
  expect(()=>readMotionCode(reply.replace('\\</svg\\>',''))).toThrow('Kode belum lengkap');
 });
+
+test('preserves numeric start times for SMIL animations',()=>{
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="15" cy="15" r="5"><animate attributeName="opacity" from="0" to="1" begin="0s; 500ms" dur="1s"/><animateTransform attributeName="transform" type="rotate" from="0 15 15" to="360 15 15" begin="00:00.5" dur="1s"/></circle></svg>';
+ const cleaned=readMotionCode(svg);
+ expect(cleaned).toContain('begin="0s; 500ms"');
+ expect(cleaned).toContain('begin="00:00.5"');
+ expect(()=>readMotionCode(svg.replace('0s; 500ms','click'))).toThrow('waktu mulai numerik');
+ expect(()=>readMotionCode(svg.replace('attributeName="opacity"','attributeName="href"'))).toThrow('Target animasi SVG tidak didukung');
+});
