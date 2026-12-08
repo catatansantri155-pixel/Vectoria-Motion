@@ -1,4 +1,20 @@
 import {test,expect} from '@playwright/test';
+test('five primary destinations and compact generator at narrow widths',async({page},info)=>{
+ if(info.project.name==='mobile')await page.setViewportSize({width:320,height:700});
+ await page.goto('/app');
+ const nav=page.getByRole('navigation',{name:/^Navigasi utama/}).filter({visible:true});
+ await expect(nav.getByRole('button')).toHaveCount(5);
+ await nav.getByRole('button',{name:'Buat',exact:true}).click();
+ await expect(page.getByLabel('Mode generator')).toBeHidden();
+ await page.getByRole('button',{name:'Gelombang biru lembut',exact:true}).click();
+ await page.getByRole('button',{name:'Generate motion'}).click();
+ await expect(page.getByRole('button',{name:'Buka editor'})).toBeVisible();
+ await page.getByText('Pengaturan lanjutan',{exact:true}).click();
+ await expect(page.getByLabel('Mode generator')).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+ await nav.getByRole('button',{name:'Lainnya'}).click();
+ await expect(page.getByRole('button',{name:/Batch Studio/})).toBeVisible();
+});
 test('landing to editor, edit, save and restore',async({page})=>{
  await page.goto('/');
  await expect(page.getByRole('heading',{name:'Create motion. Render possibilities.'})).toBeVisible();

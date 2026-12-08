@@ -15,3 +15,51 @@
 .bottom-nav{overflow-x:auto;overscroll-behavior-x:contain}
 .bottom-nav button{flex:1 0 52px;min-height:44px}
 .properties :focus-visible,.bottom-nav :focus-visible{outline:2px solid #4f46e5;outline-offset:2px}
+
+/* Shared shell and form refinement. Keep horizontal scrolling inside tools. */
+.workspace,.app-main,.app-top,.render-layout>*,.template-grid>*{min-width:0}
+.workspace,.app-main{max-width:100%}
+.sidebar nav{display:grid;gap:5px}
+.sidebar .nav{font-weight:500}
+.sidebar .nav.active,.bottom-nav .active{font-weight:600}
+h1,h2,h3,.brand{font-weight:600;letter-spacing:-.025em}
+.hero h1,.app-main h1{font-weight:550;letter-spacing:-.045em}
+.primary,.secondary,.light-button,.text-link,.properties label{font-weight:500}
+.feature,.template,.properties,.render-preview-card,.render-job,.stock-checks,.stats>div,.layer-panel,.keyframe-panel{
+  background:linear-gradient(145deg,#fff 28%,#f8f8fd);
+  border:1px solid #e5e7f0;
+  box-shadow:0 5px 16px #23295508;
+}
+.feature,.template,.primary,.secondary,.light-button{
+  transition:background-color .2s ease,border-color .2s ease,box-shadow .2s ease,transform .2s ease;
+}
+@media(hover:hover){
+  .feature:hover,.template:hover{transform:translateY(-2px);border-color:#cdd0ef;box-shadow:0 8px 22px #2329550d}
+}
+.dash-banner{
+  background:linear-gradient(125deg,#18192e,#262641 65%,#25263c);
+  border:1px solid #353653;
+  box-shadow:0 9px 24px #181b3a14;
+}
+.tool-grid .feature{text-align:left;width:100%}
+.tool-grid .feature p{color:#536079}
+.generator-layout{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.generator-form{padding:clamp(15px,2vw,25px)}
+.generator-form input,.generator-form select,.generator-form textarea{min-width:0;max-width:100%}
+.prompt-samples{display:flex;flex-wrap:wrap;gap:6px}
+.prompt-samples button{border-radius:999px}
+.generator-options{min-width:0;padding-top:12px;border-top:1px solid #e5e7f0}
+.generator-options summary{cursor:pointer;font-size:14px;font-weight:500;color:#464f70}
+.generator-options>div{display:grid;gap:12px;padding-top:13px}
+.generator-options small{color:#536079}
+.track-scroll{overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#a5abd0 #eef0f8}
+.bottom-nav{overflow:visible;gap:0}
+.bottom-nav button{flex:1 1 0;min-width:0;min-height:48px;font-size:11px}
+.bottom-nav button span{max-width:100%;white-space:nowrap}
+@media(max-width:780px){
+  .generator-layout{grid-template-columns:minmax(0,1fr)}
+  .app-top .breadcrumb{min-width:0;overflow:hidden;text-overflow:ellipsis}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
