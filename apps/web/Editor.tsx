@@ -6,8 +6,8 @@ import {LayerPanel} from './LayerPanel';
 import {LayerProperties} from './LayerProperties';
 import {KeyframePanel} from './KeyframePanel';
 import {CanvasViewport} from './CanvasViewport';
-interface Props {scene:Scene;time:number;playing:boolean;setPlaying:(value:boolean)=>void;seek:(time:number)=>void;change:(next:Scene)=>void;onSave:()=>void;onDownload:()=>void;onFrame:()=>void;onRender?:()=>void;notice:string;undo?:()=>void;redo?:()=>void;canUndo?:boolean;canRedo?:boolean;autosaveStatus?:string;}
-export function Editor({scene,time,playing,setPlaying,seek,change,onSave,onDownload,onFrame,onRender,notice,undo,redo,canUndo,canRedo,autosaveStatus}:Props){
+interface Props {scene:Scene;time:number;playing:boolean;setPlaying:(value:boolean)=>void;seek:(time:number)=>void;change:(next:Scene)=>void;onSave:()=>void;onDownload:()=>void;onFrame:()=>void;onRender?:()=>void;onLoop?:()=>void;notice:string;undo?:()=>void;redo?:()=>void;canUndo?:boolean;canRedo?:boolean;autosaveStatus?:string;}
+export function Editor({scene,time,playing,setPlaying,seek,change,onSave,onDownload,onFrame,onRender,onLoop,notice,undo,redo,canUndo,canRedo,autosaveStatus}:Props){
   const [selection,setSelection]=useState<string[]>(()=>scene.layers.length?[scene.layers[0].id]:[]);
   const index=frameIndex(scene,time),count=frameCount(scene),sourceIndex=Math.min(count-1,Math.max(0,Math.round(sourceFrameAt(scene,time))));
   const selected=selection.filter(id=>scene.layers.some(l=>l.id===id));
@@ -18,7 +18,12 @@ export function Editor({scene,time,playing,setPlaying,seek,change,onSave,onDownl
   const fps=(value:FrameRate)=>change(retimeScene(scene,scene.duration,value));
   const pick=(id:string)=>{const l=scene.layers.find(l=>l.id===id);if(l)setSelection(l.groupId?scene.layers.filter(x=>x.groupId===l.groupId).map(x=>x.id):[id]);};
   return <>
-    <div className="row-heading editor-heading"><div><span className="eyebrow">PROFESSIONAL EDITOR · V5</span><h1>{scene.name||'Motion tanpa judul'}</h1><small className="autosave-label">{autosaveStatus??'Penyimpanan lokal'}</small></div><div className="actions"><button className="secondary" disabled={!canUndo} aria-label="Undo" onClick={undo}><Undo2 size={16}/></button><button className="secondary" disabled={!canRedo} aria-label="Redo" onClick={redo}><Redo2 size={16}/></button><button className="secondary" onClick={onFrame}><Image size={16}/> Frame SVG</button><button className="secondary" onClick={onDownload}><Download size={16}/> Scene JSON</button>{onRender&&<button className="primary" onClick={onRender}><Film size={16}/> Render video</button>}<button className="secondary" onClick={onSave}><Save size={16}/> Simpan</button></div></div>
+    <div className="row-heading editor-heading"><div><h1>{scene.name||'Motion tanpa judul'}</h1><small className="autosave-label">{autosaveStatus??'Penyimpanan lokal'}</small></div><div className="actions"><button className="secondary" disabled={!canUndo} aria-label="Undo" onClick={undo}><Undo2 size={16}/></button><button className="secondary" disabled={!canRedo} aria-label="Redo" onClick={redo}><Redo2 size={16}/></button>{onRender&&<button className="primary" onClick={onRender}><Film size={16}/> Render video</button>}<button className="secondary" onClick={onSave}><Save size={16}/> Simpan</button></div></div>
+    <details className="studio-options editor-options"><summary>Alat editor</summary><div className="actions">
+      <button className="secondary compact" onClick={onFrame}><Image size={16}/> Frame SVG</button>
+      <button className="secondary compact" onClick={onDownload}><Download size={16}/> Scene JSON</button>
+      {onLoop&&<button className="secondary compact" onClick={onLoop}>Periksa loop</button>}
+    </div></details>
     {notice&&<p role="status" className="notice">{notice}</p>}
     <div className="editor-layout"><LayerPanel scene={scene} selected={selected} select={setSelection} change={change}/>
       <div className="editor-center"><div className="editor-canvas"><div className="canvas-meta"><span>PREVIEW · {scene.width} × {scene.height}</span><span>{scene.fps} FPS</span></div>
@@ -35,6 +40,5 @@ export function Editor({scene,time,playing,setPlaying,seek,change,onSave,onDownl
         {layer?<LayerProperties key={layer.id} layer={layer} frame={sourceIndex} frameCount={count} change={changeLayer}/>:<p className="muted">Pilih atau tambahkan layer.</p>}
       </div>
     </div>
-    <p className="muted">Canvas guides hanya untuk editor. Frame SVG memuat komposisi dan transformasi layer. Gunakan Render video untuk encoding MP4, WebM atau MOV yang didukung worker.</p>
   </>;
 }

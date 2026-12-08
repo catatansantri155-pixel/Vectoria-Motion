@@ -29,7 +29,7 @@ test('landing to editor, edit, save and restore',async({page})=>{
  await page.getByRole('button',{name:'Proyek',exact:true}).filter({visible:true}).click();
  await expect(page.getByText('Uji motion')).toBeVisible();
  await page.reload();
- await page.getByRole('button',{name:/Uji motion/}).click();
+ await page.getByRole('button',{name:'Buka Uji motion'}).click();
  await expect(page.getByLabel('Nama proyek')).toHaveValue('Uji motion');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });
@@ -43,6 +43,7 @@ test('frame timeline, vertical preview and SVG export',async({page})=>{
  await expect(page.getByLabel('Nomor frame')).toHaveValue('2');
  await expect(page.getByRole('img',{name:'Orbital flow preview'})).toHaveAttribute('viewBox','0 0 300 533.3333333333334');
  const download=page.waitForEvent('download');
+ await page.getByText('Alat editor',{exact:true}).click();
  await page.getByRole('button',{name:'Frame SVG'}).click();
  expect((await download).suggestedFilename()).toMatch(/\.svg$/);
 });
@@ -56,7 +57,7 @@ test('search, customize and reopen V3 preset',async({page})=>{
  await page.getByLabel('Efek cahaya').selectOption('pulse');
  await page.getByRole('button',{name:'Simpan',exact:true}).click();
  await page.getByRole('button',{name:'Proyek',exact:true}).filter({visible:true}).click();
- await page.getByRole('button',{name:/Neon streaks/}).click();
+ await page.getByRole('button',{name:'Buka Neon streaks'}).click();
  await expect(page.getByLabel('Efek cahaya')).toHaveValue('pulse');
 });
 test('multi-layer composition, keyframes, undo and autosave recovery',async({page})=>{
@@ -203,4 +204,34 @@ test('illustrated templates are shared by landing and studio and open in the edi
  await page.getByRole('button',{name:/Reaksi suka sosmed/}).click();
  await expect(page.getByLabel('Nama proyek')).toHaveValue('Reaksi suka sosmed');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
+});
+
+test('landing navigation remains pinned and saved projects can be removed',async({page},info)=>{
+ if(info.project.name==='mobile')await page.setViewportSize({width:320,height:700});
+ await page.goto('/');
+ const header=page.locator('.landing-header');
+ await expect(header.getByRole('link',{name:'Galeri'})).toBeVisible();
+ await expect(header.getByRole('button',{name:'Menu',exact:true})).toHaveCount(0);
+ await header.getByRole('link',{name:'Galeri'}).click();
+ await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBeGreaterThan(0);
+ await expect.poll(async()=>Math.round((await header.boundingBox())!.y)).toBe(0);
+ await expect(page.getByRole('region',{name:'Fitur Vectoria'}).getByText('Render Batch',{exact:true}).first()).toBeVisible();
+ await page.goto('/app');
+ await page.getByRole('button',{name:'Proyek baru'}).click();
+ await page.getByLabel('Nama proyek').fill('Proyek untuk dihapus');
+ await page.getByRole('button',{name:'Simpan',exact:true}).click();
+ const nav=page.getByRole('navigation',{name:/^Navigasi utama/}).filter({visible:true});
+ const firstHeight=(await nav.boundingBox())?.height;
+ await nav.getByRole('button',{name:'Proyek',exact:true}).click();
+ expect((await nav.boundingBox())?.height).toBe(firstHeight);
+ const deleteButton=page.getByRole('button',{name:'Hapus Proyek untuk dihapus'});
+ page.once('dialog',dialog=>dialog.dismiss());
+ await deleteButton.click();
+ await expect(deleteButton).toBeVisible();
+ page.once('dialog',dialog=>dialog.accept());
+ await deleteButton.click();
+ await expect(page.getByRole('status')).toHaveText('Proyek berhasil dihapus.');
+ await page.reload();
+ await expect(page.getByRole('heading',{name:'Belum ada proyek'})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>window.innerWidth));
 });
