@@ -67,8 +67,14 @@ export function readMotionCode(input: string) {
  return new XMLSerializer().serializeToString(root);
 }
 
-export function CodeMotion({instant}:{instant:()=>void}){
- const [idea,setIdea]=useState(''),[prompt,setPrompt]=useState(''),[code,setCode]=useState('');
+interface MotionDraft {code:string;idea:string}
+export function CodeMotion({draft,onDraft,instant,image,onImport}:{
+ draft:MotionDraft;onDraft:(value:MotionDraft)=>void;instant:()=>void;image:()=>void;onImport:(source:string)=>void;
+}){
+ const {idea,code}=draft;
+ const [prompt,setPrompt]=useState('');
+ const setIdea=(value:string)=>onDraft({...draft,idea:value});
+ const setCode=(value:string)=>onDraft({...draft,code:value});
  const [svg,setSvg]=useState(''),[url,setUrl]=useState(''),[revision,setRevision]=useState(0);
  const [error,setError]=useState(''),[notice,setNotice]=useState('');
  const [showPreview,setShowPreview]=useState(()=>!matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -108,5 +114,9 @@ export function CodeMotion({instant}:{instant:()=>void}){
  <div className="code-motion-preview">{svg&&url&&showPreview?<img src={url} alt="Pratinjau animasi SVG"/>:<div className="empty"><Code2 size={26}/>{svg?'Animasi siap diputar.':'Tempel kode atau pakai contoh untuk memulai.'}</div>}</div>
  {svg&&url&&<div className="actions">{!showPreview&&<button className="secondary compact" onClick={()=>setShowPreview(true)}><Play size={16}/> Putar</button>}<a className="secondary compact" download="vectoria-motion.svg" href={url}><Download size={16}/> Unduh SVG animasi</a></div>}
  <small>Generator instan bisa langsung digunakan untuk membuat proyek editor dan mengekspor video.</small></section>
- </div></>;
+ </div>
+ <details className="properties studio-options create-options"><summary>Alat impor</summary><div className="actions">
+  <button className="secondary compact" onClick={image}>Palet dari gambar</button>
+  <button className="secondary compact" onClick={()=>onImport(code)}>Impor SVG ke editor</button>
+ </div></details></>;
 }

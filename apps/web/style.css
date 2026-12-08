@@ -213,3 +213,14 @@ body,.app-shell{background:radial-gradient(ellipse at 95% 0%,#dceafa 0%,transpar
   .header-actions .pwa-install button span{display:none}
   .header-actions .install-help{right:calc(-1 * min(70px,18vw))}
 }
+
+.svg-import-form,.svg-import-preview{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start}
+.svg-import-form .actions{flex-wrap:wrap}
+.svg-import-preview h2{margin:0;font-size:1.15rem}
+.svg-import-preview img{display:block;max-width:100%;width:100%;height:auto;max-height:380px;object-fit:contain;border-radius:14px;background:#fff}
+.svg-import-preview .studio-options img{margin-top:10px}
+.svg-import-preview>.primary{justify-self:start}
+.svg-mode{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;background:#e3edf8;border:1px solid var(--border);border-radius:13px}
+.svg-mode .secondary{min-height:42px;border:0;background:transparent;box-shadow:none}
+.svg-mode .secondary[aria-pressed=true]{background:#fff;color:var(--navy-deep);box-shadow:0 3px 9px #173d641a}
+@media(max-width:650px){.svg-import-preview>.primary{justify-self:stretch}}

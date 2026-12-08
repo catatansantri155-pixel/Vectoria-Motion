@@ -46,6 +46,8 @@ function pathRoute(){return location.pathname==='/admin'?'admin':location.pathna
 function pathProject(){try{return decodeURIComponent(location.pathname.split('/')[3]??'');}catch{return '';}}
 function App(){
  const [route,setRoute]=useState(pathRoute);
+ const [motionDraft,setMotionDraft]=useState({code:'',idea:''});
+ const [importSource,setImportSource]=useState('');
  const [projects,setProjects]=useState(()=>readProjects(localStorage));
  const [historyState,dispatch]=useReducer(historyReducer,undefined,()=>initialHistory(projects.find(p=>p.id===pathProject())??createScene('orbit')));
  const scene=historyState.present;
@@ -118,10 +120,10 @@ function App(){
    <button className="secondary compact project-delete" aria-label={'Hapus '+(s.name||'Tanpa judul')} onClick={()=>deleteProject(s)}><Trash2 size={15} aria-hidden="true"/> Hapus</button>
  </article>)}</div>}</>}
  {route==='editor'&&<Editor key={scene.id} scene={scene} time={time} playing={playing} setPlaying={setPlaying} seek={setTime} change={setScene} onSave={save} onDownload={download} onFrame={downloadFrame} onRender={()=>go('render')} onLoop={()=>go('loop')} notice={notice} undo={()=>{setPlaying(false);dispatch({type:'undo'});}} redo={()=>{setPlaying(false);dispatch({type:'redo'});}} canUndo={historyState.past.length>0} canRedo={historyState.future.length>0} autosaveStatus={autosaveStatus}/>}
- {route==='generate'&&<><CodeMotion instant={()=>go('generate-instant')}/><details className="properties studio-options create-options"><summary>Alat impor</summary><div className="actions"><button className="secondary compact" onClick={()=>go('image-motion')}>Palet dari gambar</button><button className="secondary compact" onClick={()=>go('svg')}>Impor SVG ke editor</button></div></details></>}
+ {route==='generate'&&<CodeMotion draft={motionDraft} onDraft={setMotionDraft} instant={()=>go('generate-instant')} image={()=>go('image-motion')} onImport={source=>{setImportSource(source);go('svg');}}/>}
  {route==='generate-instant'&&<><button className="secondary compact" onClick={()=>go('generate')}>Kembali ke kode animasi</button><GenerateStudio open={open}/></>}
  {route==='image-motion'&&<GenerateStudio open={open} imageMode/>}
- {route==='svg'&&<SvgStudio open={open}/>}
+ {route==='svg'&&<SvgStudio initialSource={importSource} back={()=>go('generate')} open={open}/>}
  {route==='loop'&&<LoopStudio scene={scene} projects={projects} open={open}/>}
  {route==='batch'&&<BatchStudio scene={scene} projects={projects} open={open}/>}
  {route==='render'&&<RenderStudio key={scene.id} scene={scene} projects={projects}/>}

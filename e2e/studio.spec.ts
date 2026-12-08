@@ -128,9 +128,10 @@ test('local prompt generation opens editable scene',async({page})=>{
 });
 test('SVG import and loop analysis',async({page})=>{
  await page.goto('/app/svg');
- await page.getByRole('button',{name:'Impor SVG'}).click();
+ await page.getByRole('button',{name:'Pakai contoh'}).click();
+ await page.getByRole('button',{name:'Impor SVG',exact:true}).click();
  await expect(page.getByText('2 layer vektor')).toBeVisible();
- await page.getByLabel('Animasi path').selectOption('draw');
+ await page.getByRole('button',{name:'Garis muncul'}).click();
  await page.getByRole('button',{name:'Buka editor'}).click();
  await expect(page.getByText('SVG Path',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Simpan',exact:true}).click();
@@ -262,4 +263,25 @@ test('Buat starts at the top and displays delayed dashed SVG within the preview 
  await expect(preview).toBeVisible();
  expect(await preview.evaluate((img:HTMLImageElement)=>img.decode().then(()=>img.naturalWidth))).toBeGreaterThan(0);
  await checkWidth();
+});
+
+test('SVG handoff keeps the original code and offers an explicit base-shape import',async({page})=>{
+ const source='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect x="12" y="16" width="96" height="64" rx="10" fill="#abc" stroke="#234769" stroke-width="2"><animate attributeName="opacity" from="1" to="0.5" dur="2s"/></rect></svg>';
+ await page.goto('/app/generate');
+ await page.getByLabel(/Tempel SVG dari/).fill(source);
+ await page.getByRole('button',{name:'Lihat animasi'}).click();
+ await expect(page.getByRole('img',{name:'Pratinjau animasi SVG'})).toBeVisible();
+ await page.getByText('Alat impor',{exact:true}).click();
+ await page.getByRole('button',{name:'Impor SVG ke editor'}).click();
+ await expect(page.getByLabel('SVG sumber')).toHaveValue(source);
+ await expect(page.getByRole('img',{name:'Pratinjau SVG asli'})).toBeVisible();
+ await expect(page.getByText(/Editor mengimpor bentuk dasar/)).toBeVisible();
+ await page.getByRole('button',{name:'Impor bentuk dasar'}).click();
+ await expect(page.getByText('2 layer vektor')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Statis'})).toHaveAttribute('aria-pressed','true');
+ await page.getByRole('button',{name:'Buka editor'}).click();
+ const image=page.getByRole('img',{name:'SVG motion preview'});
+ await expect(image).toHaveAttribute('viewBox','0 0 300 300');
+ await expect(image.locator('path[fill="#aabbcc"]')).toBeVisible();
+ await expect(image.locator('path[stroke="#234769"]')).toBeVisible();
 });

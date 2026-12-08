@@ -1,15 +1,76 @@
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
+import {readMotionCode} from './CodeMotion';
 import {importSvg} from './svgImport';
 import {Preview,useClock} from './Preview';
 import {frameCount,frameTime,retimeScene,type Scene} from '../../packages/motion-core';
 import {renderFrameSvg} from '../../packages/motion-core/render';
 import {compareLoop,type LoopMetrics} from '../../packages/motion-core/loop';
 const example='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="#6366f1" d="M 10 10 L 90 10 L 50 90 Z"/><circle fill="#ec4899" cx="50" cy="45" r="15"/></svg>';
-export function SvgStudio({open}:{open:(s:Scene)=>void}){
- const [text,setText]=useState(example),[scene,setScene]=useState<Scene|null>(null),[error,setError]=useState('');
- const run=(value:string,name='SVG motion')=>{try{setScene(importSvg(value,name));setError('');}catch(e){setError(String(e));}};
- const [time]=useClock(true,scene??{duration:8,fps:30} as Scene);
- return <><div className="dash-title"><div><span className="eyebrow">V7 · SVG ENGINE</span><h1>SVG Motion Studio</h1><p>Impor geometri vektor sederhana sebagai layer editable.</p></div></div><div className="render-layout"><section className="properties"><label>File SVG<input aria-label="File SVG" type="file" accept=".svg,image/svg+xml" onChange={async e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>200000){setError('SVG maksimal 200 KB.');return;}const value=await f.text();setText(value);run(value,f.name);}}/></label><label>SVG sumber<textarea aria-label="SVG sumber" rows={9} value={text} maxLength={200000} onChange={e=>setText(e.target.value)}/></label><button className="primary" onClick={()=>run(text)}>Impor SVG</button><small>Path, rect tanpa radius, circle, ellipse, polygon, polyline, line dan grup sederhana. Warna HEX solid. Transform, CSS, filter, gradient SVG asli dan referensi eksternal belum didukung.</small>{error&&<p role="alert" className="render-error">{error}</p>}</section><div className="render-preview-card">{scene?<><Preview scene={scene} time={time}/><p>{scene.layers.length} layer vektor</p><label>Animasi path<select aria-label="Animasi path" value={scene.layers[0].svg?.mode??'static'} onChange={e=>setScene({...scene,layers:scene.layers.map(l=>({...l,svg:{...l.svg!,mode:e.target.value as 'static'|'draw'}}))})}><option value="static">Statis</option><option value="draw">Draw / reveal</option></select></label><button className="primary" onClick={()=>open(scene)}>Buka editor</button></>:<div className="empty">Preview SVG setelah impor.</div>}</div></div></>;
+function originalSvg(source:string){
+ try{return source.trim()?readMotionCode(source):'';}catch{return '';}
+}
+export function SvgStudio({initialSource,open,back}:{initialSource:string;open:(s:Scene)=>void;back:()=>void}){
+ const [text,setText]=useState(initialSource),[scene,setScene]=useState<Scene|null>(null),[error,setError]=useState('');
+ const [clean,setClean]=useState(()=>originalSvg(initialSource)),[previewUrl,setPreviewUrl]=useState('');
+ const [mode,setMode]=useState<'static'|'draw'>('static');
+ const hasMotion=/<(?:animate|animateTransform)\b/.test(clean);
+ const [time]=useClock(mode==='draw',scene??{duration:8,fps:30} as Scene);
+ useEffect(()=>{
+   if(!clean){setPreviewUrl('');return;}
+   const url=URL.createObjectURL(new Blob([clean],{type:'image/svg+xml'}));
+   setPreviewUrl(url);
+   return()=>URL.revokeObjectURL(url);
+ },[clean]);
+ function changeSource(value:string){
+   setText(value);setScene(null);setMode('static');setError('');setClean(originalSvg(value));
+ }
+ function run(value:string,baseOnly=false){
+   setScene(null);setMode('static');setError('');
+   try{setScene(importSvg(clean||value,'SVG motion',baseOnly));}
+   catch(cause){setError(cause instanceof Error?cause.message:'SVG tidak dapat diimpor.');}
+ }
+ const draft=scene&&mode==='draw'?{...scene,layers:scene.layers.map(layer=>({...layer,svg:{...layer.svg!,mode:'draw' as const}}))}:scene;
+
+ return <>
+   <div className="dash-title"><div><h1>Impor SVG ke editor</h1><p>Ubah bentuk SVG menjadi layer yang bisa diedit.</p></div><button className="secondary compact" onClick={back}>Kembali ke Buat</button></div>
+   <div className="render-layout">
+     <section className="properties svg-import-form">
+       <label>File SVG<input type="file" accept=".svg,image/svg+xml" onChange={async event=>{
+         const file=event.target.files?.[0];
+         if(!file)return;
+         if(file.size>200000){setError('SVG maksimal 200 KB.');return;}
+         try{changeSource(await file.text());}
+         catch{setError('File SVG tidak dapat dibaca.');}
+       }}/></label>
+       <label>SVG sumber<textarea rows={7} maxLength={201000} spellCheck={false} placeholder="Tempel kode SVG" value={text} onChange={event=>{
+         setText(event.target.value);setClean('');setScene(null);setMode('static');setError('');
+       }}/></label>
+       {hasMotion&&<p className="notice">Pratinjau asli tetap menampilkan animasi. Editor mengimpor bentuk dasar SVG sebagai layer statis.</p>}
+       <div className="actions">
+         <button className="primary" disabled={!text.trim()} onClick={()=>{
+           const current=originalSvg(text);
+           setClean(current);
+           if(/<(?:animate|animateTransform)\b/.test(current)&&!hasMotion){
+             setError('');return;
+           }
+           run(current||text,hasMotion);
+         }}>{hasMotion?'Impor bentuk dasar':'Impor SVG'}</button>
+         {!text&&<button className="secondary compact" onClick={()=>changeSource(example)}>Pakai contoh</button>}
+       </div>
+       {error&&<p role="alert" className="render-error">{error}</p>}
+     </section>
+     <section className="render-preview-card svg-import-preview">
+       {draft?<><h2>Pratinjau editor</h2><Preview scene={draft} time={time}/><small>{draft.layers.length} layer vektor</small>
+         <div className="svg-mode" role="group" aria-label="Animasi path">
+           <button className="secondary compact" aria-pressed={mode==='static'} onClick={()=>setMode('static')}>Statis</button>
+           <button className="secondary compact" aria-pressed={mode==='draw'} onClick={()=>setMode('draw')}>Garis muncul</button>
+         </div>
+         <button className="primary" onClick={()=>open(draft)}>Buka editor</button>
+         {previewUrl&&<details className="studio-options"><summary>Bandingkan SVG asli</summary><img src={previewUrl} alt="Pratinjau SVG asli"/></details>}
+       </>:<><h2>Pratinjau SVG asli</h2>{previewUrl?<img src={previewUrl} alt="Pratinjau SVG asli"/>:<div className="empty">Tempel kode atau pilih file SVG untuk memulai.</div>}</>}
+     </section>
+   </div>
+ </>;
 }
 async function raster(scene:Scene,frame:number):Promise<Uint8ClampedArray>{
  const width=160,height=Math.max(32,Math.round(width*scene.height/scene.width)),canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
