@@ -6,7 +6,9 @@ const namespace = 'http://www.w3.org/2000/svg';
 const elements = new Set('svg g path rect circle ellipse line polygon polyline animate animateTransform'.split(' '));
 const attributes = new Set('viewBox width height d x y rx ry cx cy r x1 x2 y1 y2 points fill fill-opacity opacity stroke stroke-width stroke-opacity stroke-linecap stroke-linejoin stroke-dasharray stroke-dashoffset pathLength transform attributeName type from to values dur repeatCount keyTimes keySplines calcMode'.split(' '));
 const clockOffset = /^[+-]?(?:\d+(?:\.\d+)?(?:h|min|ms|s)?|(?:\d+:)?[0-5]\d:[0-5]\d(?:\.\d+)?)$/;
-const animated = new Set('x y rx ry cx cy r opacity fill-opacity stroke-opacity stroke-width stroke-dashoffset transform'.split(' '));
+const animated = new Set('x y rx ry cx cy r x1 x2 y1 y2 width height points d fill stroke opacity fill-opacity stroke-opacity stroke-width stroke-dasharray stroke-dashoffset'.split(' '));
+const solidPaint = /^(?:#[0-9a-f]{3,8}|[a-z]+|(?:rgba?|hsla?)\([\d\s.,%+/-]+\))$/i;
+const paintValues = ['from','to','values'];
 
 export function readMotionCode(input: string) {
  if(input.length>201000 || /<!DOCTYPE|<!ENTITY/i.test(input)) throw Error('Gunakan SVG maksimal 200 ribu karakter tanpa deklarasi DOCTYPE.');
@@ -41,11 +43,21 @@ export function readMotionCode(input: string) {
        if(!attribute.value.split(';').every(value=>clockOffset.test(value.trim()))) throw Error('Gunakan waktu mulai numerik pada begin, misalnya 0.5s atau 500ms.');
        continue;
      }
+     if(!attribute.namespaceURI && attribute.name==='attributeType' && isAnimation && ['XML','CSS','auto'].includes(attribute.value))continue;
      if(attribute.namespaceURI || !attributes.has(attribute.name) || /url\s*\(/i.test(attribute.value)) throw Error('Atribut SVG tidak didukung: '+attribute.name);
    }
    if(isAnimation){
      const target=node.getAttribute('attributeName')??'';
-     if(!animated.has(target) || (node.localName==='animateTransform')!==(target==='transform')) throw Error('Target animasi SVG tidak didukung.');
+     const validTarget=node.localName==='animateTransform'?target==='transform':animated.has(target);
+     if(!validTarget){
+       const detail=target==='transform'?' Gunakan <animateTransform> untuk rotasi, skala, atau perpindahan.':'';
+       throw Error('Target animasi SVG tidak didukung: '+(target||'(attributeName kosong)')+'.'+detail);
+     }
+     if(target==='fill'||target==='stroke'){
+       const validPaint=paintValues.every(name=>!node.hasAttribute(name)
+         || node.getAttribute(name)!.split(';').every(value=>solidPaint.test(value.trim())));
+       if(!validPaint)throw Error('Gunakan warna solid dalam animasi '+target+'.');
+     }
    }
  }
  const walker = parsed.createTreeWalker(root, 128 | 64);
@@ -73,7 +85,7 @@ export function CodeMotion({instant}:{instant:()=>void}){
  }
  function makePrompt(){
    setNotice('');
-   setPrompt('Buat satu SVG animasi mandiri berdasarkan ide ini: '+idea.trim()+'\n\nTampilkan SVG lengkap di dalam satu blok kode Markdown bertanda svg agar tersedia tombol Salin kode. Jangan tulis penjelasan di luar blok kode. Mulai dengan tag <svg yang memiliki xmlns="http://www.w3.org/2000/svg" dan viewBox="0 0 1920 1080". Gunakan bentuk dasar SVG, warna solid, dan animasi SMIL dengan <animate> untuk posisi, ukuran atau opacity, atau <animateTransform> untuk translate, scale atau rotate. Jika perlu jeda, gunakan begin berupa waktu numerik seperti 0.5s. Buat loop mulus 6 detik dengan repeatCount="indefinite". Hindari style, class, id, skrip, gambar, teks, gradient, filter dan tautan eksternal supaya hasilnya bisa dipratinjau di Vectoria Motion.');
+   setPrompt('Buat satu SVG animasi mandiri berdasarkan ide ini: '+idea.trim()+'\n\nTampilkan SVG lengkap di dalam satu blok kode Markdown bertanda svg agar tersedia tombol Salin kode. Jangan tulis penjelasan di luar blok kode. Mulai dengan tag <svg yang memiliki xmlns="http://www.w3.org/2000/svg" dan viewBox="0 0 1920 1080". Gunakan bentuk dasar SVG, warna solid, dan animasi SMIL dengan <animate> untuk posisi (x, y, cx, cy), ukuran (width, height, r), warna solid (fill, stroke), atau opacity. Gunakan <animateTransform> untuk translate, scale atau rotate. Jika perlu jeda, gunakan begin berupa waktu numerik seperti 0.5s. Buat loop mulus 6 detik dengan repeatCount="indefinite". Hindari style, class, id, skrip, gambar, teks, gradient, filter dan tautan eksternal supaya hasilnya bisa dipratinjau di Vectoria Motion.');
  }
  async function copy(){
    try{await navigator.clipboard.writeText(prompt);setNotice('Prompt disalin. Tempel ke AI pilihanmu.');}

@@ -37,3 +37,13 @@ test('preserves numeric start times for SMIL animations',()=>{
  expect(()=>readMotionCode(svg.replace('0s; 500ms','click'))).toThrow('waktu mulai numerik');
  expect(()=>readMotionCode(svg.replace('attributeName="opacity"','attributeName="href"'))).toThrow('Target animasi SVG tidak didukung');
 });
+
+test('accepts animated dimensions and solid colors and names unsupported targets',()=>{
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="5" height="5" fill="#fff"><animate attributeType="XML" attributeName="width" values="5;10;5" dur="1s"/><animate attributeName="fill" values="#fff;rgb(30 80 150);#fff" dur="1s"/></rect></svg>';
+ const cleaned=readMotionCode(svg);
+ expect(cleaned).toContain('attributeName="width"');
+ expect(cleaned).toContain('attributeName="fill"');
+ expect(()=>readMotionCode(svg.replace('attributeName="width"','attributeName="href"'))).toThrow('Target animasi SVG tidak didukung: href.');
+ expect(()=>readMotionCode(svg.replace('attributeName="width"','attributeName="transform"'))).toThrow('Gunakan <animateTransform>');
+ expect(()=>readMotionCode(svg.replace('rgb(30 80 150)',String.raw`u\72 l(#ref)`))).toThrow('Gunakan warna solid');
+});
