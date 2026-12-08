@@ -1,26 +1,27 @@
 import {describe,it,expect} from 'vitest';
-import {createScene,isScene,migrateScene,parseScene,serializeScene,changeKind,kinds,viewportPresets,frameRates,type Scene} from '../packages/motion-core';
+import {createScene,retimeScene,isScene,migrateScene,parseScene,serializeScene,changeKind,kinds,viewportPresets,frameRates,type Scene} from '../packages/motion-core';
 import {defaultParams,fieldsFor,validParams,type ParamValue} from '../packages/motion-core/generators';
 import {presets,createPreset} from '../packages/motion-core/presets';
 import {renderFrame,renderFrameSvg} from '../packages/motion-core/render';
 describe('V3 generators',()=>{
-  it('has 24 distinct validated presets across 8 generators',()=>{
-    expect(kinds.length).toBe(8);expect(presets.length).toBe(24);expect(new Set(presets.map(p=>p.id)).size).toBe(24);
+  it('has 32 distinct validated presets across 8 generators',()=>{
+    expect(kinds.length).toBe(8);expect(presets.length).toBe(32);expect(new Set(presets.map(p=>p.id)).size).toBe(32);
     for(const preset of presets){const scene=createPreset(preset.id,'test')!;expect(isScene(scene)).toBe(true);expect(scene.name).toBe(preset.name);expect(parseScene(serializeScene(scene))).toEqual(scene);}
   });
-  it('runs all 480 preset/viewport/FPS combinations with finite deterministic output',()=>{
+  it('runs all 640 preset/viewport/FPS combinations with finite deterministic output',()=>{
     let runs=0;
     for(const preset of presets)for(const viewport of viewportPresets)for(const fps of frameRates){
-      const scene:Scene={...createPreset(preset.id,'test')!,width:viewport.width,height:viewport.height,fps};
+      const base=createPreset(preset.id,'test')!;
+      const scene:Scene={...retimeScene(base,base.duration,fps),width:viewport.width,height:viewport.height};
       const first=renderFrame(0,scene),sample=renderFrame(scene.duration*.37,scene);
       expect(first).toEqual(renderFrame(scene.duration,scene));expect(sample).toEqual(renderFrame(scene.duration*.37,scene));
       expect(sample.primitives.length).toBeGreaterThan(0);expect(sample.primitives.length).toBeLessThan(1000);
       expect(JSON.stringify(sample)).not.toMatch(/NaN|Infinity/);
-      expect(sample).not.toEqual(first);
+      expect(sample,preset.id).not.toEqual(first);
       expect(sample.primitives.every(p=>p.opacity>=0&&p.opacity<=1)).toBe(true);
       runs++;
     }
-    expect(runs).toBe(480);
+    expect(runs).toBe(640);
   });
   it('each exposed generator parameter modifies rendered output at a sample time',()=>{
     for(const kind of kinds){
