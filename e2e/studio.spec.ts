@@ -5,6 +5,7 @@ test('five primary destinations and compact generator at narrow widths',async({p
  const nav=page.getByRole('navigation',{name:/^Navigasi utama/}).filter({visible:true});
  await expect(nav.getByRole('button')).toHaveCount(5);
  await nav.getByRole('button',{name:'Buat',exact:true}).click();
+ await page.getByRole('button',{name:'Generator instan'}).click();
  await expect(page.getByLabel('Mode generator')).toBeHidden();
  await page.getByRole('button',{name:'Gelombang biru lembut',exact:true}).click();
  await page.getByRole('button',{name:'Generate motion'}).click();
@@ -117,7 +118,7 @@ test('admin without a session cannot manage licenses',async({page})=>{
  expect(response.status()).toBe(401);
 });
 test('local prompt generation opens editable scene',async({page})=>{
- await page.goto('/app/generate');
+ await page.goto('/app/generate-instant');
  await page.getByLabel('Prompt motion').fill('gelombang biru dengan cahaya ungu');
  await page.getByRole('button',{name:'Generate motion'}).click();
  await expect(page.getByText('Template lokal',{exact:true}).filter({visible:true})).toBeVisible();
@@ -164,4 +165,24 @@ test('batch variation preview, render and ZIP download',async({page},testInfo)=>
  const {execFileSync}=await import('node:child_process');const path=await artifact.path();
  const manifest=JSON.parse(execFileSync('unzip',['-p',path,'manifest.json'],{encoding:'utf8'}));
  expect(manifest).toHaveLength(2);expect(manifest.every((j:{metadata:{codec:string}})=>j.metadata.codec==='h264')).toBe(true);
+});
+
+test('code studio creates AI prompt, previews animated SVG and downloads it',async({page})=>{
+ await page.goto('/app/generate');
+ await page.getByLabel('Ceritakan gerakannya').fill('Cahaya mengorbit');
+ await page.getByRole('button',{name:'Buat prompt'}).click();
+ await expect(page.getByLabel('Prompt untuk AI')).toHaveValue(/Cahaya mengorbit/);
+ const source=page.getByLabel(/Tempel SVG dari/);
+ await source.fill('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" onload="alert(1)"><circle r="2"/></svg>');
+ await page.getByRole('button',{name:'Lihat animasi'}).click();
+ await expect(page.getByRole('alert')).toContainText('onload');
+ await page.getByRole('button',{name:'Pakai contoh'}).click();
+ await expect(page.getByRole('img',{name:'Pratinjau animasi SVG'})).toBeVisible();
+ expect(await page.getByRole('img',{name:'Pratinjau animasi SVG'}).evaluate((img:HTMLImageElement)=>img.decode().then(()=>img.naturalWidth))).toBeGreaterThan(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>window.innerWidth));
+ const download=page.waitForEvent('download');
+ await page.getByRole('link',{name:'Unduh SVG animasi'}).click();
+ expect((await download).suggestedFilename()).toBe('vectoria-motion.svg');
+ await page.getByRole('button',{name:'Generator instan'}).click();
+ await expect(page.getByLabel('Prompt motion')).toBeVisible();
 });
