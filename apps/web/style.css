@@ -137,3 +137,69 @@ body,.app-shell{background:radial-gradient(ellipse at 95% 0%,#dceafa 0%,transpar
   .gallery-grid .template{border-radius:16px;padding:6px}
   .gallery-grid .motion-preview{border-radius:10px}
 }
+
+/* Persistent navigation, motion highlights and project actions */
+.landing-header{
+  position:sticky;top:0;z-index:10;max-width:none;
+  padding-inline:max(24px, calc((100% - 1156px)/2));
+  border-bottom:1px solid var(--border);
+  box-shadow:0 4px 18px #173d640a;
+}
+.landing-nav a{white-space:nowrap}
+#features,#gallery,#workflow,#pricing{scroll-margin-top:118px}
+.app-top{position:sticky;top:0;z-index:5}
+.feature-ticker{
+  position:relative;display:flex;align-items:center;min-width:0;
+  border-block:1px solid var(--border);background:#f3f8fd;color:var(--navy-deep);
+}
+.ticker-viewport{flex:1;min-width:0;overflow:hidden}
+.ticker-track{display:flex;width:max-content;animation:slide-features 28s linear infinite}
+.ticker-track ul{display:flex;align-items:center;gap:32px;list-style:none;margin:0;padding:16px 32px 16px 0}
+.ticker-track li{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:13px;font-weight:550}
+.ticker-track svg{color:var(--accent);flex:none}
+.ticker-toggle{flex:none;margin:0 12px;min-width:40px}
+.ticker-track.paused,.feature-ticker:hover .ticker-track{animation-play-state:paused}
+@keyframes slide-features{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){
+  .ticker-track{width:100%;animation:none}
+  .ticker-track ul{gap:18px;flex-wrap:wrap;justify-content:center;width:100%;padding:14px}
+  .ticker-track ul[aria-hidden],.ticker-toggle{display:none}
+}
+.dash-banner{padding:clamp(16px,2.45vw,28px);gap:clamp(16px,3vw,38px)}
+.dash-banner>.motion-preview{width:100%;max-height:270px;object-fit:contain;background:#e8f2fc}
+.feature,.template,.render-job{box-shadow:0 7px 20px #173d640e,inset 0 1px #ffffffce}
+.tool-grid .feature{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 13px;padding:17px}
+.tool-grid .feature-icon{grid-row:span 2;margin:0}
+.tool-grid .feature h3,.tool-grid .feature p{margin:0}
+.tool-grid .feature p{font-size:13px}
+.project-card{display:grid;align-content:start;gap:7px;padding:9px}
+.project-open{display:block;width:100%;min-width:0;padding:0;text-align:left;background:none;border:0;color:inherit}
+.project-title{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 4px 2px}
+.project-title strong,.render-job h3{min-width:0;overflow-wrap:anywhere}
+.project-title svg{flex:none;color:var(--accent)}
+.project-delete{justify-self:end;margin:0 3px 3px}
+.project-delete:hover{color:#a52230;border-color:#dfadb5}
+.studio-options{min-width:0}
+.studio-options summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--accent)}
+.studio-options .actions{margin-top:10px;flex-wrap:wrap}
+.studio-options .property-row,.studio-options label{margin-top:8px}
+.editor-options{margin:0 0 14px}
+.create-options{margin-top:16px}
+@media(max-width:650px){
+  .landing-header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 10px;padding:9px 14px 7px}
+  .landing-header .brand{min-width:0;font-size:clamp(16px,4.4vw,19px)}
+  .landing-header .header-cta{grid-column:2;grid-row:1}
+  .landing-nav{grid-column:1/-1;grid-row:2;display:flex;justify-content:space-between;gap:8px;font-size:12px}
+  .landing-nav a{padding:6px 3px}
+  .bottom-nav{
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+    height:61px;padding:4px;align-items:center;
+  }
+  .bottom-nav button{height:51px;min-height:0;display:grid;grid-template-rows:19px 14px;align-content:center;gap:3px;font-size:11px;line-height:14px}
+  .bottom-nav button span{width:100%;text-align:center}
+  .project-grid,.render-jobs,.batch-variants{grid-template-columns:minmax(0,1fr)}
+  .render-jobs>*,.project-grid>*{min-width:0}
+  .render-job .actions,.render-job .job-meta,.row-heading .actions{flex-wrap:wrap}
+  .project-open>.motion-preview{max-height:225px;background:#e8f2fc}
+  .ticker-toggle{margin-inline:6px}
+}
