@@ -3,13 +3,19 @@ import {Film,Download,RefreshCw,CheckCircle2,XCircle,AlertCircle,Clock,ShieldChe
 import {frameRates,type Scene,type FrameRate} from '../../packages/motion-core';
 import {defaultSettings,formats,renderResolutions,renderScene,stockChecks,stockPreset,totalFrames,validSettings,type Capabilities,type Format,type RenderJob,type RenderSettings,type Quality} from '../../packages/rendering/spec';
 import {Preview} from './Preview';
+import {BrowserRender} from './BrowserRender';
 const labels={queued:'Antrean',preparing:'Persiapan',rendering:'Rendering frame',encoding:'Encoding',validating:'Validasi video',completed:'Selesai',failed:'Gagal',cancelled:'Dibatalkan'};
 const formatLabels={mp4:'MP4 · H.264',webm:'WebM · VP9',mov:'MOV · ProRes'};
 const terminal=(j:RenderJob)=>['completed','failed','cancelled'].includes(j.status);
+class RenderApiMissing extends Error {}
 export async function api<T>(path:string,init?:RequestInit):Promise<T>{
   const response=await fetch('/api/render'+path,init);
+  const contentType=response.headers.get('content-type')??'';
+  if(response.status===404 || (response.ok && contentType.includes('text/html'))){
+    throw new RenderApiMissing('Worker render lanjutan belum tersedia di situs ini.');
+  }
   let data:unknown;
-  try{data=await response.json();}catch{throw new Error('Worker render belum tersedia. Jalankan aplikasi melalui npm run dev atau npm run preview.');}
+  try{data=await response.json();}catch{throw new Error('Layanan render tidak merespons dengan benar. Coba lagi.');}
   if(!response.ok)throw new Error((data as {error?:string})?.error??'Request render gagal.');
   return data as T;
 }
@@ -28,14 +34,33 @@ export function JobCard({job,act,busy}:{job:RenderJob;act:(id:string,action:'can
 }
 export function RenderStudio({scene,projects}:{scene:Scene;projects:Scene[]}){
   const [source,setSource]=useState(scene),[settings,setSettings]=useState(()=>defaultSettings(scene)),[caps,setCaps]=useState<Capabilities|null>(null),[jobs,setJobs]=useState<RenderJob[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+  const [useBrowser,setUseBrowser]=useState(false);
   const [custom,setCustom]=useState(()=>!renderResolutions.some(r=>r.width===scene.width&&r.height===scene.height));
   const options=[scene,...projects.filter(p=>p.id!==scene.id)];
   const refresh=async()=>{try{const [c,j]=await Promise.all([api<Capabilities>('/capabilities'),api<RenderJob[]>('/jobs')]);setCaps(c);setJobs(j);setError('');if(c.available&&!c.formats.includes(settings.format))setSettings(s=>({...s,format:c.formats[0],bitrateMbps:null}));}catch(e){setCaps(null);setError(e instanceof Error?e.message:'Worker belum tersedia.');}};
   useEffect(()=>{
-    let mounted=true;void Promise.all([api<Capabilities>('/capabilities'),api<RenderJob[]>('/jobs')]).then(([c,j])=>{if(!mounted)return;setCaps(c);setJobs(j);if(c.available&&!c.formats.includes('mp4'))setSettings(s=>({...s,format:c.formats[0],bitrateMbps:null}));}).catch(e=>{if(mounted)setError(e instanceof Error?e.message:'Worker belum tersedia.');});
+    let mounted=true;
+    void api<Capabilities>('/capabilities').then(async c=>{
+      if(!mounted)return;
+      setCaps(c);
+      if(c.available&&!c.formats.includes('mp4'))setSettings(s=>({...s,format:c.formats[0],bitrateMbps:null}));
+      const list=await api<RenderJob[]>('/jobs');
+      if(mounted)setJobs(list);
+    },cause=>{
+      if(!mounted)return;
+      if(cause instanceof RenderApiMissing)setUseBrowser(true);
+      else setError(cause instanceof Error?cause.message:'Worker belum tersedia.');
+    }).catch(cause=>{if(mounted)setError(cause instanceof Error?cause.message:'Antrean render belum tersedia.');});
+    return()=>{mounted=false;};
+  },[]);
+  const workerAvailable=caps?.available===true;
+  useEffect(()=>{
+    if(!workerAvailable)return;
+    let mounted=true;
     const interval=setInterval(()=>void api<RenderJob[]>('/jobs').then(j=>{if(mounted)setJobs(j);}).catch(()=>{}),1500);
     return()=>{mounted=false;clearInterval(interval);};
-  },[]);
+  },[workerAvailable]);
+  if(useBrowser)return <BrowserRender scene={scene} projects={projects}/>;
   const update=<K extends keyof RenderSettings>(key:K,value:RenderSettings[K])=>setSettings(s=>({...s,[key]:value}));
   const submit=async()=>{if(!validSettings(settings)||!caps?.available||!caps.formats.includes(settings.format))return;setBusy(true);setError('');try{const job=await api<RenderJob>('/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({scene:source,settings})});setJobs(old=>[job,...old]);}catch(e){setError(e instanceof Error?e.message:'Gagal membuat pekerjaan.');}finally{setBusy(false);}};
   const act=async(id:string,action:'cancel'|'retry')=>{setBusy(true);try{await api('/jobs/'+id+'/'+action,{method:'POST'});setJobs(await api<RenderJob[]>('/jobs'));}catch(e){setError(e instanceof Error?e.message:'Gagal.');}finally{setBusy(false);}};

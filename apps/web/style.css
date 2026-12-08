@@ -201,3 +201,15 @@ body,.app-shell{background:radial-gradient(ellipse at 95% 0%,#dceafa 0%,transpar
   .project-open>.motion-preview{max-height:225px;background:#e8f2fc}
   .ticker-toggle{margin-inline:6px}
 }
+
+.header-actions{display:flex;align-items:center;justify-content:flex-end;min-width:0;gap:7px}
+.pwa-install{position:relative;flex:none}
+.install-help{position:absolute;top:calc(100% + 8px);right:0;z-index:12;width:min(265px,calc(100vw - 40px));text-align:left}
+.render-settings progress{width:100%;accent-color:var(--accent)}
+@media(max-width:650px){
+  .header-actions{gap:5px}
+  .header-actions .secondary,.header-actions .primary{white-space:nowrap}
+  .header-actions .pwa-install button{min-width:34px;padding-inline:7px}
+  .header-actions .pwa-install button span{display:none}
+  .header-actions .install-help{right:calc(-1 * min(70px,18vw))}
+}
