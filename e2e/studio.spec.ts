@@ -236,7 +236,7 @@ test('landing navigation remains pinned and saved projects can be removed',async
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>window.innerWidth));
 });
 
-test('Buat starts at the top and displays dashed SVG within the preview card',async({page},info)=>{
+test('Buat starts at the top and displays delayed dashed SVG within the preview card',async({page},info)=>{
  if(info.project.name==='mobile')await page.setViewportSize({width:320,height:700});
  await page.goto('/app/templates');
  const nav=page.getByRole('navigation',{name:/^Navigasi utama/}).filter({visible:true});
@@ -254,7 +254,7 @@ test('Buat starts at the top and displays dashed SVG within the preview card',as
    expect(layout.contentRight).toBeLessThan(layout.cardRight);
  };
  await checkWidth();
- const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 640"><path d="M 30 30 H 290 V 610 H 30 Z" pathLength="100" stroke="#234769" fill="none" stroke-dasharray="5 5" stroke-dashoffset="0"><animate attributeName="stroke-dashoffset" values="0;10" dur="6s" repeatCount="indefinite"/></path></svg>';
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 640"><path d="M 30 30 H 290 V 610 H 30 Z" pathLength="100" stroke="#234769" fill="none" stroke-dasharray="5 5" stroke-dashoffset="0"><animate attributeName="stroke-dashoffset" values="0;10" begin="500ms" dur="6s" repeatCount="indefinite"/></path></svg>';
  await page.getByLabel(/Tempel SVG dari/).fill(svg);
  await page.getByRole('button',{name:'Lihat animasi'}).click();
  await expect(page.getByRole('alert')).toHaveCount(0);

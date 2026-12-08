@@ -5,6 +5,7 @@ const example = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><
 const namespace = 'http://www.w3.org/2000/svg';
 const elements = new Set('svg g path rect circle ellipse line polygon polyline animate animateTransform'.split(' '));
 const attributes = new Set('viewBox width height d x y rx ry cx cy r x1 x2 y1 y2 points fill fill-opacity opacity stroke stroke-width stroke-opacity stroke-linecap stroke-linejoin stroke-dasharray stroke-dashoffset pathLength transform attributeName type from to values dur repeatCount keyTimes keySplines calcMode'.split(' '));
+const clockOffset = /^[+-]?(?:\d+(?:\.\d+)?(?:h|min|ms|s)?|(?:\d+:)?[0-5]\d:[0-5]\d(?:\.\d+)?)$/;
 const animated = new Set('x y rx ry cx cy r opacity fill-opacity stroke-opacity stroke-width stroke-dashoffset transform'.split(' '));
 
 export function readMotionCode(input: string) {
@@ -33,11 +34,16 @@ export function readMotionCode(input: string) {
  if(nodes.length>400 || nodes.length<2) throw Error('Gunakan SVG dengan 1–399 elemen.');
  for(const node of nodes){
    if(node.namespaceURI!==namespace || !elements.has(node.localName)) throw Error('Elemen SVG tidak didukung: '+node.localName);
+   const isAnimation=node.localName==='animate'||node.localName==='animateTransform';
    for(const attribute of node.attributes){
      if(node===root && attribute.name==='xmlns' && attribute.value===namespace) continue;
+     if(!attribute.namespaceURI && attribute.name==='begin' && isAnimation){
+       if(!attribute.value.split(';').every(value=>clockOffset.test(value.trim()))) throw Error('Gunakan waktu mulai numerik pada begin, misalnya 0.5s atau 500ms.');
+       continue;
+     }
      if(attribute.namespaceURI || !attributes.has(attribute.name) || /url\s*\(/i.test(attribute.value)) throw Error('Atribut SVG tidak didukung: '+attribute.name);
    }
-   if(node.localName==='animate'||node.localName==='animateTransform'){
+   if(isAnimation){
      const target=node.getAttribute('attributeName')??'';
      if(!animated.has(target) || (node.localName==='animateTransform')!==(target==='transform')) throw Error('Target animasi SVG tidak didukung.');
    }
@@ -67,7 +73,7 @@ export function CodeMotion({instant}:{instant:()=>void}){
  }
  function makePrompt(){
    setNotice('');
-   setPrompt('Buat satu SVG animasi mandiri berdasarkan ide ini: '+idea.trim()+'\n\nTampilkan SVG lengkap di dalam satu blok kode Markdown bertanda svg agar tersedia tombol Salin kode. Jangan tulis penjelasan di luar blok kode. Mulai dengan tag <svg yang memiliki xmlns="http://www.w3.org/2000/svg" dan viewBox="0 0 1920 1080". Gunakan bentuk dasar SVG, warna solid, dan animasi SMIL dengan <animate> untuk posisi, ukuran atau opacity, atau <animateTransform> untuk translate, scale atau rotate. Buat loop mulus 6 detik dengan repeatCount="indefinite". Hindari style, class, id, skrip, gambar, teks, gradient, filter dan tautan eksternal supaya hasilnya bisa dipratinjau di Vectoria Motion.');
+   setPrompt('Buat satu SVG animasi mandiri berdasarkan ide ini: '+idea.trim()+'\n\nTampilkan SVG lengkap di dalam satu blok kode Markdown bertanda svg agar tersedia tombol Salin kode. Jangan tulis penjelasan di luar blok kode. Mulai dengan tag <svg yang memiliki xmlns="http://www.w3.org/2000/svg" dan viewBox="0 0 1920 1080". Gunakan bentuk dasar SVG, warna solid, dan animasi SMIL dengan <animate> untuk posisi, ukuran atau opacity, atau <animateTransform> untuk translate, scale atau rotate. Jika perlu jeda, gunakan begin berupa waktu numerik seperti 0.5s. Buat loop mulus 6 detik dengan repeatCount="indefinite". Hindari style, class, id, skrip, gambar, teks, gradient, filter dan tautan eksternal supaya hasilnya bisa dipratinjau di Vectoria Motion.');
  }
  async function copy(){
    try{await navigator.clipboard.writeText(prompt);setNotice('Prompt disalin. Tempel ke AI pilihanmu.');}
