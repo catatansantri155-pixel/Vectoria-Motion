@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {readMotionCode} from './CodeMotion';
+import {hasSvgMotion,readMotionCode} from './svgCode';
 import {importSvg} from './svgImport';
 import {Preview,useClock} from './Preview';
 import {frameCount,frameTime,retimeScene,type Scene} from '../../packages/motion-core';
@@ -13,7 +13,7 @@ export function SvgStudio({initialSource,open,back}:{initialSource:string;open:(
  const [text,setText]=useState(initialSource),[scene,setScene]=useState<Scene|null>(null),[error,setError]=useState('');
  const [clean,setClean]=useState(()=>originalSvg(initialSource)),[previewUrl,setPreviewUrl]=useState('');
  const [mode,setMode]=useState<'static'|'draw'>('static');
- const hasMotion=/<(?:animate|animateTransform)\b/.test(clean);
+ const hasMotion=hasSvgMotion(clean);
  const [time]=useClock(mode==='draw',scene??{duration:8,fps:30} as Scene);
  useEffect(()=>{
    if(!clean){setPreviewUrl('');return;}
@@ -50,7 +50,7 @@ export function SvgStudio({initialSource,open,back}:{initialSource:string;open:(
          <button className="primary" disabled={!text.trim()} onClick={()=>{
            const current=originalSvg(text);
            setClean(current);
-           if(/<(?:animate|animateTransform)\b/.test(current)&&!hasMotion){
+           if(hasSvgMotion(current)&&!hasMotion){
              setError('');return;
            }
            run(current||text,hasMotion);

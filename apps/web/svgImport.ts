@@ -1,6 +1,6 @@
 import {createScene,isScene,validViewport,type Scene} from '../../packages/motion-core';
 import {createLayer,maxLayers,validColor} from '../../packages/motion-core/layers';
-import {readMotionCode} from './CodeMotion';
+import {motionSelector,readMotionCode} from './svgCode';
 import {pathTokens,validBox,type Box,type SvgAsset} from '../../packages/motion-core/svg-asset';
 const number=(el:Element,name:string,fallback=0)=>{const s=el.getAttribute(name);if(s===null)return fallback;if(!/^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(s))throw Error('Atribut geometri harus berupa angka.');const n=Number(s);if(!Number.isFinite(n)||Math.abs(n)>100000)throw Error('Atribut geometri di luar batas.');return n;};
 function shape(el:Element):string{
@@ -21,7 +21,7 @@ function shape(el:Element):string{
 export function importSvg(text:string,name='SVG motion',baseOnly=false):Scene{
  if(text.length>200000||/<!DOCTYPE|<!ENTITY/i.test(text))throw Error('SVG terlalu besar atau mengandung deklarasi yang tidak didukung.');
  const doc=new DOMParser().parseFromString(baseOnly?readMotionCode(text):text,'image/svg+xml'),root=doc.documentElement;
- const animations=[...root.querySelectorAll('animate, animateTransform')];
+ const animations=[...root.querySelectorAll(motionSelector)];
  if(animations.length&&!baseOnly)throw Error('SVG ini memiliki animasi. Pilih Impor bentuk dasar untuk mengedit layer.');
  animations.forEach(node=>node.remove());
  if(root.localName!=='svg'||doc.querySelector('parsererror'))throw Error('SVG tidak valid.');

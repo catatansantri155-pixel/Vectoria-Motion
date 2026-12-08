@@ -255,7 +255,7 @@ test('Buat starts at the top and displays delayed dashed SVG within the preview 
    expect(layout.contentRight).toBeLessThan(layout.cardRight);
  };
  await checkWidth();
- const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 640"><path d="M 30 30 H 290 V 610 H 30 Z" pathLength="100" stroke="#234769" fill="none" stroke-dasharray="5 5" stroke-dashoffset="0"><animate attributeName="stroke-dashoffset" values="0;10" begin="500ms" dur="6s" repeatCount="indefinite"/><animate attributeName="stroke" values="#234769;#4096ca;#234769" dur="6s" repeatCount="indefinite"/></path><rect x="30" y="50" width="20" height="20"><animate attributeName="width" from="20" to="70" dur="6s" repeatCount="indefinite"/></rect></svg>';
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 640"><path d="M 30 30 H 290 V 610 H 30 Z" pathLength="100" stroke="#234769" fill="none" stroke-dasharray="5 5" stroke-dashoffset="0"><animate attributeName="stroke-dashoffset" values="0;10" begin="500ms" dur="6s" repeatCount="indefinite"/><animate attributeName="stroke" values="#234769;#4096ca;#234769" dur="6s" repeatCount="indefinite"/></path><rect x="30" y="50" width="20" height="20"><animate attributeName="width" from="20" to="70" dur="6s" repeatCount="indefinite"/><animateTransform attributeName="transform" type="rotate" by="360 40 60" dur="6s" additive="sum" repeatCount="indefinite"/><animateMotion path="M 0 0 L 70 60 L 0 0" dur="6s" repeatDur="indefinite" additive="sum"/></rect></svg>';
  await page.getByLabel(/Tempel SVG dari/).fill(svg);
  await page.getByRole('button',{name:'Lihat animasi'}).click();
  await expect(page.getByRole('alert')).toHaveCount(0);

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import {expect,test} from 'vitest';
-import {readMotionCode} from '../apps/web/CodeMotion';
+import {readMotionCode} from '../apps/web/svgCode';
 
 test('reads the escaped tags and encoded indentation from a rich-text copy',()=>{
  const copied=String.raw`\<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080"\>
@@ -46,4 +46,37 @@ test('accepts animated dimensions and solid colors and names unsupported targets
  expect(()=>readMotionCode(svg.replace('attributeName="width"','attributeName="href"'))).toThrow('Target animasi SVG tidak didukung: href.');
  expect(()=>readMotionCode(svg.replace('attributeName="width"','attributeName="transform"'))).toThrow('Gunakan <animateTransform>');
  expect(()=>readMotionCode(svg.replace('rgb(30 80 150)',String.raw`u\72 l(#ref)`))).toThrow('Gunakan warna solid');
+});
+
+test('preserves stacked transforms, cumulative timing, path motion and local gradients',()=>{
+ const svg=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 120 80">
+   <title>Motion</title>
+   <defs>
+     <linearGradient id="sky" x2="100%"><stop offset="0%" stop-color="#fff"/><stop offset="100%" stop-color="#00f"/></linearGradient>
+     <path id="flight" d="M 20 20 L 90 50"/>
+     <clipPath id="edge"><rect width="120" height="80"/></clipPath>
+   </defs>
+   <g style="fill: url(#sky); clip-path: url(#edge)">
+     <rect width="20" height="10">
+       <animateTransform id="turn" attributeName="transform" type="rotate" from="0" by="180" dur="1s" repeatDur="3s" accumulate="sum" additive="sum"/>
+       <animateMotion begin="turn.begin+.5s" dur="2s" rotate="auto" additive="sum"><mpath xlink:href="#flight"/></animateMotion>
+       <set attributeName="opacity" to="0.5" begin="turn.end" fill="freeze"/>
+     </rect>
+   </g>
+ </svg>`;
+ const clean=readMotionCode(svg);
+ for(const part of ['additive="sum"','accumulate="sum"','repeatDur="3s"','xlink:href="#flight"','fill: url(#sky)','<set ']){
+   expect(clean).toContain(part);
+ }
+ expect(()=>readMotionCode(svg.replace('additive="sum"','additive="invalid"'))).toThrow('additive');
+ expect(()=>readMotionCode(svg.replace('xlink:href="#flight"','xlink:href="https://example.com/#flight"'))).toThrow('href');
+ expect(()=>readMotionCode(svg.replace('url(#sky)','url(https://example.com/sky.svg)'))).toThrow();
+ expect(()=>readMotionCode(svg.replace('fill: url(#sky)','background: red'))).toThrow('background');
+ expect(()=>readMotionCode(svg.replace('<title>Motion</title>','<foreignObject/>'))).toThrow('foreignObject');
+});
+
+test('supports inline paths and rejects unrecognized motion attributes',()=>{
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><circle r="4"><animateMotion path="M 0 0 C 20 20 40 30 70 70" keyPoints="0;1" keyTimes="0;1" calcMode="linear" end="5s" dur="1s" repeatCount="2"/></circle></svg>';
+ expect(readMotionCode(svg)).toContain('keyPoints="0;1"');
+ expect(()=>readMotionCode(svg.replace('end="5s"','onbegin="someHandler()"'))).toThrow('onbegin');
 });
