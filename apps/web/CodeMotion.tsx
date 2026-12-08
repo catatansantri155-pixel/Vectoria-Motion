@@ -8,11 +8,17 @@ const attributes = new Set('viewBox width height d x y rx ry cx cy r x1 x2 y1 y2
 const animated = new Set('x y rx ry cx cy r opacity fill-opacity stroke-opacity stroke-width transform'.split(' '));
 
 export function readMotionCode(input: string) {
- const source = input.trim().replace(/^```(?:svg|xml)?\s*\n([\s\S]*?)\n```$/i,'$1');
+ const source = input.replace(/^\s*```(?:svg|xml)?[^\S\r\n]*\r?\n([\s\S]*?)\r?\n```\s*$/i,'$1')
+   // Rich-text copy can encode indentation and escape XML tag brackets.
+   .replace(/^(?:[^\S\r\n]|&#(?:x20|32);)+/gim,'')
+   .replace(/\\(?=<\/?[a-z]|>)/gi,'')
+   .replace(/>\\[ \t]*(?=\r?$)/gm,'>')
+   .trim();
  if(source.length>200000 || /<!DOCTYPE|<!ENTITY/i.test(source)) throw Error('Gunakan SVG maksimal 200 ribu karakter tanpa deklarasi DOCTYPE.');
  const parsed = new DOMParser().parseFromString(source,'image/svg+xml');
  const root = parsed.documentElement;
- if(root.localName!=='svg' || root.namespaceURI!==namespace || parsed.querySelector('parsererror')) throw Error('Tempel SVG lengkap dengan xmlns dan viewBox.');
+ if(parsed.querySelector('parsererror')) throw Error('Kode SVG tidak bisa dibaca. Salin kode dari <svg …> sampai </svg> memakai tombol Salin kode di jawaban AI.');
+ if(root.localName!=='svg' || root.namespaceURI!==namespace) throw Error('Kode harus dimulai dengan <svg dan menyertakan xmlns="http://www.w3.org/2000/svg".');
  const box = root.getAttribute('viewBox')?.trim().split(/[\s,]+/).map(Number);
  if(box?.length!==4 || box.some(value=>!Number.isFinite(value)) || box[2]<=0 || box[3]<=0) throw Error('SVG membutuhkan viewBox dengan ukuran positif.');
  const nodes = [root,...root.querySelectorAll('*')];

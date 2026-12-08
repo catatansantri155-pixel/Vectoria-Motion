@@ -1,0 +1,21 @@
+// @vitest-environment jsdom
+import {expect,test} from 'vitest';
+import {readMotionCode} from '../apps/web/CodeMotion';
+
+test('reads the escaped tags and encoded indentation from a rich-text copy',()=>{
+ const copied=String.raw`\<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080"\>
+&#x20; \<circle cx="200" cy="90" r="15">\
+&#32; \<animate attributeName="cx" values="200;900;200" dur="6s" repeatCount="indefinite"/>\
+&#x20; \</circle>\
+\</svg>`;
+ const svg=readMotionCode(copied);
+ expect(svg).toContain('values="200;900;200"');
+ expect(svg).not.toMatch(/&#x20;|\\/);
+});
+
+test('cleans Markdown-wrapped SVG and still rejects active attributes',()=>{
+ const wrap=(opening:string)=>['```svg',opening,'<circle r="5"/>','</svg>','```'].join('\r\n');
+ const opening='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"';
+ expect(readMotionCode(wrap(opening+'>'))).toContain('<circle');
+ expect(()=>readMotionCode(wrap(opening+' onload="alert(1)">'))).toThrow('onload');
+});
