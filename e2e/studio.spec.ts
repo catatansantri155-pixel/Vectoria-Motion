@@ -48,7 +48,7 @@ test('frame timeline, vertical preview and SVG export',async({page})=>{
 });
 test('search, customize and reopen V3 preset',async({page})=>{
  await page.goto('/app/templates');
- await expect(page.getByText('24 template ditemukan')).toBeVisible();
+ await expect(page.getByText('32 template ditemukan')).toBeVisible();
  await page.getByRole('button',{name:'Effects',exact:true}).click();
  await page.getByLabel('Cari template').fill('Neon streaks');
  await page.getByRole('button',{name:/Neon streaks/}).click();
@@ -185,4 +185,22 @@ test('code studio creates AI prompt, previews animated SVG and downloads it',asy
  expect((await download).suggestedFilename()).toBe('vectoria-motion.svg');
  await page.getByRole('button',{name:'Generator instan'}).click();
  await expect(page.getByLabel('Prompt motion')).toBeVisible();
+});
+
+test('illustrated templates are shared by landing and studio and open in the editor',async({page})=>{
+ await page.goto('/');
+ const gallery=page.locator('#gallery');
+ await expect(gallery.getByRole('button',{name:/Sepeda ontel berjalan/})).toBeVisible();
+ await expect(gallery.getByRole('button',{name:/HP menerima pesan/})).toBeVisible();
+ await page.goto('/app');
+ await expect(page.getByRole('button',{name:'Edit sepeda ontel'})).toBeVisible();
+ await page.getByRole('button',{name:'Edit sepeda ontel'}).click();
+ await expect(page.getByLabel('Nama proyek')).toHaveValue('Sepeda ontel berjalan');
+ await expect(page.getByRole('img',{name:'Sepeda ontel berjalan preview'})).toBeVisible();
+ await page.goto('/app/templates');
+ await page.getByRole('button',{name:'Sosmed',exact:true}).click();
+ await expect(page.getByText('2 template ditemukan')).toBeVisible();
+ await page.getByRole('button',{name:/Reaksi suka sosmed/}).click();
+ await expect(page.getByLabel('Nama proyek')).toHaveValue('Reaksi suka sosmed');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
 });

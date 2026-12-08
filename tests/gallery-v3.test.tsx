@@ -12,9 +12,9 @@ describe('V3 generator interface',()=>{
   it('filters gallery, selects a preset, and supports paging',()=>{
     const select=vi.fn();
     render(<TemplateGallery full time={0} onSelect={select}/>);
-    expect(screen.getByText('24 template ditemukan')).toBeTruthy();
+    expect(screen.getByText('32 template ditemukan')).toBeTruthy();
     fireEvent.click(screen.getByRole('button',{name:'Selanjutnya'}));
-    expect(screen.getByText('2 / 3')).toBeTruthy();
+    expect(screen.getByText('2 / 4')).toBeTruthy();
     fireEvent.click(screen.getByRole('button',{name:'Effects'}));
     fireEvent.change(screen.getByLabelText('Cari template'),{target:{value:'neon'}});
     expect(screen.getByText('1 template ditemukan')).toBeTruthy();

@@ -1,6 +1,8 @@
 import {createScene,type Scene} from './index';
 import {generatorRegistry,kinds,type Kind,type Params} from './generators';
-export interface Preset{ id:string;kind:Kind;name:string;description:string;color?:string;background?:string;params?:Params;}
+import {illustrated} from './illustrated';
+import type {Layer} from './layers';
+export interface Preset{ category?:string;layers?:()=>Layer[]; id:string;kind:Kind;name:string;description:string;color?:string;background?:string;params?:Params;}
 const originals:Preset[]=kinds.map(kind=>({id:kind,kind,name:generatorRegistry[kind].name,description:generatorRegistry[kind].description}));
 const variations:Preset[]=[
   {id:'orbit-nebula',kind:'orbit',name:'Nebula orbits',description:'Orbit miring berwarna ungu.',color:'#c084fc',params:{count:36,ellipse:45,cycles:2,size:3}},
@@ -20,11 +22,13 @@ const variations:Preset[]=[
   {id:'light-streak',kind:'light',name:'Neon streaks',description:'Sapuan cahaya biru dan ungu.',color:'#a78bfa',params:{mode:'streak',count:6,size:50,secondary:'#06b6d4'}},
   {id:'light-pulse',kind:'light',name:'Bokeh pulse',description:'Bola cahaya berdenyut.',color:'#f9a8d4',params:{mode:'pulse',count:5,size:60,secondary:'#fbbf24'}},
 ];
-export const presets=[...originals,...variations];
+export const presets:Preset[]=[...illustrated.map(item=>({...item,kind:'geometry' as const})),...originals,...variations];
+export const presetCategory=(preset:Preset)=>preset.category??generatorRegistry[preset.kind].category;
 export function createPreset(id:string,projectId?:string):Scene|null{
   const preset=presets.find(p=>p.id===id);
   if(!preset)return null;
   const scene=createScene(preset.kind,projectId);
+  if(preset.layers)return {...scene,name:preset.name,background:'#e8f2fc',duration:6,layers:preset.layers()};
   const layer=scene.layers[0];
   return {...scene,name:preset.name,background:preset.background??scene.background,layers:[{...layer,name:preset.name,color:preset.color??layer.color,params:{...layer.params,...preset.params}}]};
 }
