@@ -7,6 +7,7 @@ import {Preview,useClock} from './Preview';
 import {Editor} from './Editor';
 import {RenderStudio} from './RenderStudio';
 import {GenerateStudio} from './GenerateStudio';
+import {CodeMotion} from './CodeMotion';
 import {BatchStudio} from './BatchStudio';
 import {StockStudio} from './StockStudio';
 import {AdminDashboard} from './AdminDashboard';
@@ -70,7 +71,8 @@ function App(){
  {route==='templates'&&<><h1>Motion gallery</h1><p className="muted">Pilih dari 24 preset yang dapat disesuaikan melalui delapan generator.</p><TemplateGallery onSelect={selectPreset} time={time} full/></>}
  {route==='projects'&&<><div className="row-heading"><h1>Proyek saya</h1><div className="actions"><input hidden ref={importInput} type="file" accept=".json,application/json" onChange={e=>void importProject(e.target.files?.[0])}/><button className="secondary" onClick={()=>importInput.current?.click()}><Upload size={16}/> Impor JSON</button><button className="primary" onClick={()=>select('orbit')}><Plus size={17}/> Baru</button></div></div>{notice&&<p role="status" className="notice">{notice}</p>}{projects.length===0?<div className="empty"><FolderOpen size={38}/><h3>Belum ada proyek</h3><p>Mulai berkarya dan simpan hasilmu di editor.</p><button className="primary" onClick={()=>go('templates')}>Pilih template</button></div>:<div className="template-grid">{projects.map(s=><button className="template" key={s.id} onClick={()=>open(s)}><Preview scene={s} time={time}/><div><strong>{s.name}</strong><ArrowUpRight size={16}/></div><small>{s.duration} detik · Lokal</small></button>)}</div>}</>}
  {route==='editor'&&<Editor key={scene.id} scene={scene} time={time} playing={playing} setPlaying={setPlaying} seek={setTime} change={setScene} onSave={save} onDownload={download} onFrame={downloadFrame} onRender={()=>go('render')} notice={notice} undo={()=>{setPlaying(false);dispatch({type:'undo'});}} redo={()=>{setPlaying(false);dispatch({type:'redo'});}} canUndo={historyState.past.length>0} canRedo={historyState.future.length>0} autosaveStatus={autosaveStatus}/>}
- {route==='generate'&&<GenerateStudio open={open}/>}
+ {route==='generate'&&<CodeMotion instant={()=>go('generate-instant')}/>}
+ {route==='generate-instant'&&<><button className="secondary compact" onClick={()=>go('generate')}>Kembali ke kode animasi</button><GenerateStudio open={open}/></>}
  {route==='image-motion'&&<GenerateStudio open={open} imageMode/>}
  {route==='svg'&&<SvgStudio open={open}/>}
  {route==='loop'&&<LoopStudio scene={scene} projects={projects} open={open}/>}
