@@ -1,4 +1,4 @@
-import React,{useCallback,useReducer,useRef,useState} from 'react';
+import React,{useCallback,useLayoutEffect,useReducer,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {ArrowUpRight,ArrowRight,AudioWaveform,Play,Pause,Layers,Plus,LayoutDashboard,FolderOpen,Film,Palette,Sparkles,Settings,Ellipsis,Trash2,Upload,Clock,Grid2X2,Check,Box,ChevronRight,BadgeCheck,ShieldCheck} from 'lucide-react';
 import {createScene,parseScene,serializeScene,maxSceneBytes,type Scene,type Kind} from '../../packages/motion-core';
@@ -56,13 +56,22 @@ function App(){
  const [time,setTime]=useClock(playing&&['landing','dashboard','templates','projects','editor'].includes(route),route==='editor'?scene:route==='dashboard'?dashboardMotion:featured);
  const [notice,setNotice]=useState('');
  const importInput=useRef<HTMLInputElement>(null);
+ const scrollOnRoute=useRef(false);
+ useLayoutEffect(()=>{
+   if(!scrollOnRoute.current)return;
+   scrollOnRoute.current=false;
+   window.scrollTo({top:0,left:0,behavior:'instant'});
+ },[route]);
  const persist=useCallback((current:Scene,manual=false)=>{
    const next=[current,...projectsRef.current.filter(p=>p.id!==current.id)];
    try{saveProjects(localStorage,next);projectsRef.current=next;setProjects(next);savedRef.current=current;setAutosaveStatus('Tersimpan otomatis di perangkat');if(manual)setNotice('Proyek berhasil disimpan.');}
    catch{setAutosaveStatus('Penyimpanan gagal');setNotice('Penyimpanan gagal. Ruang perangkat mungkin penuh.');}
  },[]);
  const flush=()=>{if(routeRef.current==='editor'&&sceneRef.current!==savedRef.current)persist(sceneRef.current);};
- const go=(r:string,id=scene.id)=>{if(r!=='editor')flush();setRoute(r);window.history.pushState({},'',r==='landing'?'/':'/app'+(r==='dashboard'?'':'/'+r)+(r==='editor'?'/'+encodeURIComponent(id):''));window.scrollTo(0,0);};
+ const go=(r:string,id=scene.id)=>{if(r!=='editor')flush();
+   if(r!==route)scrollOnRoute.current=true;
+   else window.scrollTo({top:0,left:0,behavior:'instant'});
+   setRoute(r);window.history.pushState({},'',r==='landing'?'/':'/app'+(r==='dashboard'?'':'/'+r)+(r==='editor'?'/'+encodeURIComponent(id):''));};
  const open=(s:Scene)=>{flush();dispatch({type:'replace',scene:s});savedRef.current=s;setAutosaveStatus(projectsRef.current.some(p=>p.id===s.id)?'Tersimpan di perangkat':'Belum disimpan');setNotice('');setTime(0);go('editor',s.id);};
  const select=(k:Kind)=>open(createScene(k));
  const selectPreset=(id:string)=>{const preset=createPreset(id);if(preset)open(preset);};
@@ -88,7 +97,7 @@ function App(){
  const downloadFrame=()=>{try{downloadFile(renderFrameSvg(time,scene),'image/svg+xml','svg');}catch{setNotice('Frame tidak dapat dibuat.');}};
  const importProject=async(file:File|undefined)=>{if(!file)return;try{if(file.size>maxSceneBytes)throw new Error('Ukuran scene melebihi 1 MB.');const imported=parseScene(await file.text());open({...imported,id:crypto.randomUUID()});setNotice('Scene berhasil diimpor. Simpan untuk menambahkannya ke proyek.');}catch(error){setNotice(error instanceof Error?error.message:'Impor gagal.');}finally{if(importInput.current)importInput.current.value='';}};
  React.useEffect(()=>{const listener=()=>{if(routeRef.current==='editor'&&sceneRef.current!==savedRef.current)persist(sceneRef.current);const nextRoute=pathRoute(),id=pathProject();if(nextRoute==='editor'&&id&&id!==sceneRef.current.id){const stored=projectsRef.current.find(p=>p.id===id);if(stored){dispatch({type:'replace',scene:stored});savedRef.current=stored;setAutosaveStatus('Tersimpan di perangkat');}}setRoute(nextRoute);};window.addEventListener('popstate',listener);return()=>window.removeEventListener('popstate',listener);},[persist]);
- if(route==='landing')return <><header className="landing-header"><Brand/><nav className="landing-nav" aria-label="Navigasi website"><a href="#features">Fitur</a><a href="#gallery">Galeri</a><a href="#workflow">Cara kerja</a><a href="#pricing">Harga</a></nav><button className="primary header-cta" onClick={()=>go('dashboard')}>Buka Studio <ArrowUpRight size={16}/></button></header>
+ if(route==='landing')return <><header className="landing-header"><Brand/><button className="primary header-cta" onClick={()=>go('dashboard')}>Buka Studio <ArrowUpRight size={16}/></button></header>
  <main><section className="hero"><div className="hero-copy"><span className="eyebrow"><span className="status-dot"/> THE CREATIVE MOTION WORKSPACE</span><h1>Create motion.<br/><span>Render possibilities.</span></h1><p>Ubah ide dan kode menjadi motion graphics profesional. Buat, edit, dan hidupkan karya visual dalam satu studio.</p><div className="actions"><button className="primary" onClick={()=>go('dashboard')}>Mulai berkarya <ArrowRight size={18}/></button><a className="secondary" href="#gallery"><Play size={16}/> Lihat animasi</a></div><div className="hero-note"><Check size={15}/> Tanpa instalasi <Check size={15}/> Mobile friendly</div></div><div className="hero-art"><div className="art-top"><span><i/> LIVE MOTION PREVIEW</span><AudioWaveform size={19}/></div><Preview scene={featured} time={time}/><div className="art-bottom"><span><i/> Pesawat terbang di awan</span><button aria-label={playing?'Jeda animasi':'Putar animasi'} onClick={()=>setPlaying(!playing)}>{playing?<Pause size={16}/>:<Play size={16}/>}</button><span>SVG · 16:9</span></div></div></section>
  <FeatureTicker/>
  <section id="features" className="section"><div className="section-heading"><span className="eyebrow">CREATIVE TOOLKIT</span><h2>Satu studio. Banyak kemungkinan.</h2><p>Mulai dari animasi sederhana dan kembangkan menjadi karya visualmu sendiri.</p></div><div className="features">{[{icon:AudioWaveform,name:'Motion Generator',desc:'Template kendaraan, ikon dan perangkat dengan layer yang dapat disesuaikan.',kind:'orbit'},{icon:Palette,name:'Visual Editor',desc:'Atur komposisi, palet warna, intensitas, dan waktu secara langsung.',kind:'gradient'},{icon:Clock,name:'Seamless Loop',desc:'Gerakan berulang dari motion engine deterministik.',kind:'rings'}].map(({icon:Icon,name,desc,kind})=><button className="feature" key={name} onClick={()=>select(kind as Kind)}><span className="feature-icon"><Icon/></span><h3>{name}</h3><p>{desc}</p><span className="text-link">Coba sekarang <ArrowRight size={15}/></span></button>)}</div></section>
