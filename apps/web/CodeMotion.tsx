@@ -4,8 +4,8 @@ import {Code2,Copy,Download,Play,Sparkles} from 'lucide-react';
 const example = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><circle cx="160" cy="90" r="48" fill="none" stroke="#aaa0ff" stroke-width="2"/><circle cx="208" cy="90" r="9" fill="#c6bbff"><animateTransform attributeName="transform" type="rotate" from="0 160 90" to="360 160 90" dur="4s" repeatCount="indefinite"/></circle></svg>';
 const namespace = 'http://www.w3.org/2000/svg';
 const elements = new Set('svg g path rect circle ellipse line polygon polyline animate animateTransform'.split(' '));
-const attributes = new Set('viewBox width height d x y rx ry cx cy r x1 x2 y1 y2 points fill fill-opacity opacity stroke stroke-width stroke-opacity stroke-linecap stroke-linejoin transform attributeName type from to values dur repeatCount keyTimes keySplines calcMode'.split(' '));
-const animated = new Set('x y rx ry cx cy r opacity fill-opacity stroke-opacity stroke-width transform'.split(' '));
+const attributes = new Set('viewBox width height d x y rx ry cx cy r x1 x2 y1 y2 points fill fill-opacity opacity stroke stroke-width stroke-opacity stroke-linecap stroke-linejoin stroke-dasharray stroke-dashoffset pathLength transform attributeName type from to values dur repeatCount keyTimes keySplines calcMode'.split(' '));
+const animated = new Set('x y rx ry cx cy r opacity fill-opacity stroke-opacity stroke-width stroke-dashoffset transform'.split(' '));
 
 export function readMotionCode(input: string) {
  if(input.length>201000 || /<!DOCTYPE|<!ENTITY/i.test(input)) throw Error('Gunakan SVG maksimal 200 ribu karakter tanpa deklarasi DOCTYPE.');
