@@ -8,16 +8,24 @@ const attributes = new Set('viewBox width height d x y rx ry cx cy r x1 x2 y1 y2
 const animated = new Set('x y rx ry cx cy r opacity fill-opacity stroke-opacity stroke-width transform'.split(' '));
 
 export function readMotionCode(input: string) {
- const source = input.replace(/^\s*```(?:svg|xml)?[^\S\r\n]*\r?\n([\s\S]*?)\r?\n```\s*$/i,'$1')
-   // Rich-text copy can encode indentation and escape XML tag brackets.
-   .replace(/^(?:[^\S\r\n]|&#(?:x20|32);)+/gim,'')
-   .replace(/\\(?=<\/?[a-z]|>)/gi,'')
-   .replace(/>\\[ \t]*(?=\r?$)/gm,'>')
-   .trim();
- if(source.length>200000 || /<!DOCTYPE|<!ENTITY/i.test(source)) throw Error('Gunakan SVG maksimal 200 ribu karakter tanpa deklarasi DOCTYPE.');
- const parsed = new DOMParser().parseFromString(source,'image/svg+xml');
+ if(input.length>201000 || /<!DOCTYPE|<!ENTITY/i.test(input)) throw Error('Gunakan SVG maksimal 200 ribu karakter tanpa deklarasi DOCTYPE.');
+ const parser = new DOMParser();
+ let parsed = parser.parseFromString(input.trim(),'image/svg+xml');
+ if(parsed.documentElement.localName!=='svg' || parsed.querySelector('parsererror')){
+   // Chat replies can include Markdown fences, prose and escaped punctuation.
+   const normalized = input
+     .replace(/^[\t ]*(?:(?:>[\t ]*)|(?:&#(?:x20|32|x09|9);[\t ]*))+/gim,'')
+     .replace(/\\([!"#$%&'()*+,./:;<=>?@[\]^_`{|}~-])/g,'$1')
+     .replace(/\\[\t ]*(?=\r?$)/gm,'');
+   const svg = normalized.match(/<svg(?=[\s>])[\s\S]*<\/svg\s*>/i)?.[0];
+   if(!svg) throw Error('Kode belum lengkap. Jawaban AI harus memuat pembuka <svg …> dan penutup </svg>.');
+   if(svg.length>200000) throw Error('Gunakan SVG maksimal 200 ribu karakter.');
+   parsed = parser.parseFromString(svg,'image/svg+xml');
+ }else if(input.trim().length>200000){
+   throw Error('Gunakan SVG maksimal 200 ribu karakter.');
+ }
  const root = parsed.documentElement;
- if(parsed.querySelector('parsererror')) throw Error('Kode SVG tidak bisa dibaca. Salin kode dari <svg …> sampai </svg> memakai tombol Salin kode di jawaban AI.');
+ if(parsed.querySelector('parsererror')) throw Error('Tag atau atribut SVG belum valid. Minta AI memperbaiki kode dalam satu blok kode SVG, lalu tempel ulang.');
  if(root.localName!=='svg' || root.namespaceURI!==namespace) throw Error('Kode harus dimulai dengan <svg dan menyertakan xmlns="http://www.w3.org/2000/svg".');
  const box = root.getAttribute('viewBox')?.trim().split(/[\s,]+/).map(Number);
  if(box?.length!==4 || box.some(value=>!Number.isFinite(value)) || box[2]<=0 || box[3]<=0) throw Error('SVG membutuhkan viewBox dengan ukuran positif.');
@@ -59,7 +67,7 @@ export function CodeMotion({instant}:{instant:()=>void}){
  }
  function makePrompt(){
    setNotice('');
-   setPrompt('Buat satu SVG animasi mandiri berdasarkan ide ini: '+idea.trim()+'\n\nKeluarkan hanya kode SVG lengkap dengan xmlns="http://www.w3.org/2000/svg" dan viewBox="0 0 1920 1080". Gunakan bentuk dasar SVG, warna solid, dan animasi SMIL dengan <animate> untuk posisi, ukuran atau opacity, atau <animateTransform> untuk translate, scale atau rotate. Buat loop mulus 6 detik dengan repeatCount="indefinite". Hindari style, class, id, skrip, gambar, teks, gradient, filter dan tautan eksternal supaya hasilnya bisa dipratinjau di Vectoria Motion.');
+   setPrompt('Buat satu SVG animasi mandiri berdasarkan ide ini: '+idea.trim()+'\n\nTampilkan SVG lengkap di dalam satu blok kode Markdown bertanda svg agar tersedia tombol Salin kode. Jangan tulis penjelasan di luar blok kode. Mulai dengan tag <svg yang memiliki xmlns="http://www.w3.org/2000/svg" dan viewBox="0 0 1920 1080". Gunakan bentuk dasar SVG, warna solid, dan animasi SMIL dengan <animate> untuk posisi, ukuran atau opacity, atau <animateTransform> untuk translate, scale atau rotate. Buat loop mulus 6 detik dengan repeatCount="indefinite". Hindari style, class, id, skrip, gambar, teks, gradient, filter dan tautan eksternal supaya hasilnya bisa dipratinjau di Vectoria Motion.');
  }
  async function copy(){
    try{await navigator.clipboard.writeText(prompt);setNotice('Prompt disalin. Tempel ke AI pilihanmu.');}
