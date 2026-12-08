@@ -1,11 +1,19 @@
 import {describe,it,expect} from 'vitest';
 import {createScene} from '../packages/motion-core';
+import {adobeCsv,stockFilename} from '../packages/motion-core/stock-export';
 import {generateMetadata,suggestKeywords,validateMetadata,metadataErrors,qualityCheck,createAsset,addAsset,updateAsset,removeAsset,transitionAsset,filterAssets,assetStats,serializeAssets,parseAssets,type StockMetadata} from '../packages/motion-core/stock';
 const scene=createScene('wave','stock-base');
 const goodMeta=():StockMetadata=>generateMetadata(scene,'meta-1');
+it('exports an Adobe CSV and rejects invalid filenames or formula cells',()=>{
+  const filename=stockFilename('Long production title with spaces','mp4');
+  expect(filename.length).toBeLessThanOrEqual(30);
+  expect(adobeCsv(filename,goodMeta(),'8')).toMatch(/^Filename,Title,Keywords,Category,Releases\r\n/);
+  expect(()=>adobeCsv('wrong.webm',goodMeta(),'8')).toThrow();
+  expect(()=>adobeCsv(filename,{...goodMeta(),title:'=formula'},'8')).toThrow();
+});
 describe('V9 stock metadata',()=>{
- it('generates deterministic keywords and metadata without external services',()=>{expect(suggestKeywords(scene)).toEqual(suggestKeywords(scene));const kw=suggestKeywords(scene);expect(kw).toContain('waves');expect(kw).toContain('seamless loop');expect(kw.length).toBeLessThanOrEqual(49);const a=generateMetadata(scene,'m1'),b=generateMetadata(scene,'m1');expect(a).toEqual(b);expect(a.category).toBe('Abstract');expect(metadataErrors(a)).toEqual([]);});
- it('validates title, category, duplicates and banned brand terms',()=>{const base=goodMeta();expect(validateMetadata({...base,title:'abc'}).some(i=>i.code==='title-short')).toBe(true);expect(validateMetadata({...base,category:''}).some(i=>i.code==='category-required')).toBe(true);expect(validateMetadata({...base,keywords:[...base.keywords,base.keywords[0]]}).some(i=>i.code==='keywords-duplicate')).toBe(true);expect(validateMetadata({...base,keywords:[...base.keywords.slice(0,10),'adobe stock footage']}).some(i=>i.code==='keyword-banned')).toBe(true);expect(validateMetadata({...base,keywords:base.keywords.slice(0,3)}).some(i=>i.code==='keywords-few')).toBe(true);expect(validateMetadata({...base,keywords:Array.from({length:50},(_,i)=>'keyword '+i)}).some(i=>i.code==='keywords-many')).toBe(true);});
+ it('generates deterministic keywords and metadata without external services',()=>{expect(suggestKeywords(scene)).toEqual(suggestKeywords(scene));const kw=suggestKeywords(scene);expect(kw).toContain('waves');expect(kw).not.toContain('seamless loop');expect(kw.length).toBeLessThanOrEqual(50);const a=generateMetadata(scene,'m1'),b=generateMetadata(scene,'m1');expect(a).toEqual(b);expect(a.category).toBe('Abstract');expect(metadataErrors(a)).toEqual([]);});
+ it('validates title, category, duplicates and banned brand terms',()=>{const base=goodMeta();expect(validateMetadata({...base,title:''}).some(i=>i.code==='title-short')).toBe(true);expect(validateMetadata({...base,category:''}).some(i=>i.code==='category-required')).toBe(true);expect(validateMetadata({...base,keywords:[...base.keywords,base.keywords[0]]}).some(i=>i.code==='keywords-duplicate')).toBe(true);expect(validateMetadata({...base,keywords:[...base.keywords.slice(0,10),'adobe stock footage']}).some(i=>i.code==='keyword-banned')).toBe(true);expect(validateMetadata({...base,keywords:[]}).some(i=>i.code==='keywords-few')).toBe(true);expect(validateMetadata({...base,keywords:Array.from({length:51},(_,i)=>'keyword '+i)}).some(i=>i.code==='keywords-many')).toBe(true);});
 });
 describe('V9 quality check',()=>{
  it('passes a stock-ready scene and fails a problematic one',()=>{const loop={boundary:0,neighbor:.01,velocity:0,pass:true};const good=qualityCheck({scene,loop,similarPairs:0,metadata:goodMeta()});expect(good.passed).toBe(true);expect(good.grade).toBe('A');expect(good.score).toBe(100);

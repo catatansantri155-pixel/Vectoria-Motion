@@ -86,6 +86,19 @@ test('render studio submits, validates and downloads an actual video',async({pag
  const download=page.waitForEvent('download');
  await job.getByRole('link',{name:'Unduh video'}).click();
  expect((await download).suggestedFilename()).toBe('Render-E2E-'+testInfo.project.name+'.mp4');
+ await page.goto('/app/stock');
+ await page.getByLabel('Video hasil render').selectOption({label:name});
+ await page.getByRole('button',{name:'Analisis file video'}).click();
+ await expect(page.getByText(/7 sampel/)).toBeVisible({timeout:30000});
+ await page.getByRole('button',{name:'Lacak video render'}).click();
+ await expect(page.getByText('Video dicatat sebagai sudah render.',{exact:false})).toBeVisible();
+});
+test('admin without a session cannot manage licenses',async({page})=>{
+ await page.goto('/admin');
+ await expect(page.getByRole('heading',{name:'Admin Dashboard'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Terbitkan kode'})).toHaveCount(0);
+ const response=await page.request.post('/api/release/issue',{data:{owner:'test',tier:'pro'}});
+ expect(response.status()).toBe(401);
 });
 test('local prompt generation opens editable scene',async({page})=>{
  await page.goto('/app/generate');

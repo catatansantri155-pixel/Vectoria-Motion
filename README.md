@@ -1,6 +1,6 @@
 # Vectoria Motion Studio
 
-Studio motion graphics berbasis web. V10 Final Release — versi 1.0.0 dengan React, TypeScript, Vite, SVG, Lucide, Chromium dan FFmpeg. Roadmap V1–V10 selesai; tidak ada deployment produksi sebelum persetujuan pemilik.
+Studio motion graphics berbasis web dengan React, Vite, SVG, Chromium dan FFmpeg. Rilis lokal 1.0.1 mencakup Stock Studio dan administrasi lisensi lokal.
 
 ## Menjalankan
 
@@ -39,7 +39,7 @@ Buka URL lokal yang ditampilkan Vite. Video rendering memerlukan FFmpeg dan ffpr
 - SVG importer sederhana, path draw/morph, repeat/ping-pong, dan analisis batas loop. Lihat [panduan V7](docs/svg-loop.md).
 - Batch variants, selective preview/render, similarity analysis, grouped queue and ZIP64 export. Lihat [panduan V8](docs/batch.md).
 - Stock Creator Studio: generator metadata & saran keyword deterministik lokal, validasi metadata ala Adobe Stock, quality check gabungan (resolusi, durasi, loop, kemiripan, layer, metadata) dengan skor dan grade, serta asset tracker lokal dengan alur status draft → rendered → qc-passed → submitted → approved/rejected dan impor/ekspor JSON. Lihat [panduan V9](docs/stock.md).
-- Keamanan rilis: sanitasi impor JSON (penolakan `__proto__`/`constructor`/`prototype`, batas ukuran/kedalaman), header keamanan dan rate limit pada worker lokal, lisensi lokal offline Free/Personal/Pro dengan kode ber-checksum, dan Admin Dashboard (ringkasan proyek/aset, status lisensi, checklist rilis). Lihat [panduan rilis V10](docs/release.md).
+- Administrasi lokal melalui login, penerbitan dan pencabutan lisensi, serta validasi entitlement pada worker ketika mode lisensi diaktifkan. Lihat [panduan rilis](docs/release.md).
 
 ## Arsitektur
 
@@ -60,10 +60,10 @@ Buka URL lokal yang ditampilkan Vite. Video rendering memerlukan FFmpeg dan ffpr
 7. SVG dan seamless loop (V7): validated shape import, path draw/morph and loop analysis.
 8. Batch production (V8): variations, selective queue, similarity checks and ZIP.
 9. Stock studio (V9): metadata, keyword, quality check dan asset tracker. ✅
-10. Security dan release hardening (V10): sanitasi impor, header & rate limit worker, lisensi lokal, admin dashboard, persiapan rilis 1.0.0. ✅
+10. Security dan release hardening (V10): sanitasi impor, header dan rate limit worker, lisensi lokal, serta dashboard admin.
 
-Seluruh roadmap V1–V10 selesai pada versi 1.0.0.
+Implementasi V1–V10 tersedia untuk penggunaan lokal. Persyaratan produksi komersial tercantum dalam panduan rilis.
 
 ## Batasan
 
-Sudah ada integrasi AI opsional (V6, provider OpenAI server-side dengan API key milik pengguna sendiri; mode lokal deterministik tetap tersedia tanpa API key) dan lisensi lokal offline (V10: Free/Personal/Pro, kode ber-checksum yang divalidasi di perangkat — bukan DRM server dan bukan verifikasi pembayaran). Belum ada authentication atau akun cloud/multi-user, browser-only video encoding, PNG sequence ZIP, transparent video atau publikasi Adobe Stock otomatis; Stock Studio hanya menyiapkan metadata, quality check, dan tracker lokal, tanpa pengiriman ke marketplace. Worker render berjalan lokal atau di VPS/container milik sendiri dan menolak origin/host non-lokal, bukan layanan render multi-user yang siap produksi. File hasil disimpan sementara dalam direktori worker; antrean hilang ketika server dihentikan. Data proyek, metadata stok, katalog aset, dan lisensi tetap berada pada browser pengguna; menghapus data situs akan menghapusnya — ekspor JSON secara berkala. Migrasi V1/V2 menambahkan parameter visual, V3 mempertahankan pengaturan generator sebagai layer pertama. Grup layer berfungsi untuk seleksi dan tindakan bulk, bukan nested transform. Keyframe tidak otomatis membuat loop seamless jika frame akhir berbeda. Harga dan kanal penjualan lisensi ditentukan pemilik di luar aplikasi.
+AI opsional menggunakan API key operator. Stock Studio menyiapkan CSV, QC dan tracker tanpa pengiriman otomatis. Worker render memerlukan Chromium dan FFmpeg serta berjalan di localhost. Proyek dan katalog disimpan di browser, sedangkan lisensi dikelola di registri server. Deployment komersial membutuhkan infrastruktur dan peninjauan keamanan terpisah.

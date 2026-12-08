@@ -6,6 +6,7 @@ import {createScene} from '../packages/motion-core';
 import {createLayer,defaultTransform,setKeyframe} from '../packages/motion-core/layers';
 import {defaultSettings,type RenderSettings,type VideoMetadata} from '../packages/rendering/spec';
 import {detectCapabilities,probeVideo,renderVideo} from '../workers/video-renderer/worker';
+import {inspectVideo} from '../workers/video-renderer/quality';
 const scene=createScene('wave','test');
 scene.layers.push({...setKeyframe(setKeyframe(createLayer('gradient','overlay'),0,{...defaultTransform(),opacity:30},'#ec4899'),239,{...defaultTransform(),opacity:65,x:12},'#38bdf8'),blend:'screen'});
 async function realRender(settings:RenderSettings):Promise<VideoMetadata>{
@@ -17,6 +18,11 @@ async function realRender(settings:RenderSettings):Promise<VideoMetadata>{
     expect(thumb.readUInt32BE(16)).toBe(320);
     expect(states).toContain('rendering');expect(states).toContain('encoding');expect(states).toContain('validating');
     expect(await probeVideo(r.path,settings)).toEqual(r.metadata);
+    if(settings.width===1920){
+      const report=await inspectVideo(r.path,r.metadata.frames);
+      expect(report.sampleCount).toBe(7);
+      expect(Number.isFinite(report.loopBoundary)).toBe(true);
+    }
     console.log('VERIFIED VIDEO',JSON.stringify(r.metadata));
     return r.metadata;
   }finally{await rm(dir,{recursive:true,force:true});}
