@@ -285,3 +285,34 @@ test('SVG handoff keeps the original code and offers an explicit base-shape impo
  await expect(image.locator('path[fill="#aabbcc"]')).toBeVisible();
  await expect(image.locator('path[stroke="#234769"]')).toBeVisible();
 });
+
+test('complex grouped SVG imports as an illustration and survives a save',async({page})=>{
+ const windows=Array.from({length:14},(_,i)=>'<circle cx="'+(26+i*5)+'" cy="46" r="1" fill="#ffffff"/>').join('');
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80"><g opacity="0.6" transform="translate(2 3)"><rect x="10" y="40" width="100" height="12" rx="6" fill="#184975"/>'+windows+'<animateTransform attributeName="transform" type="translate" from="2 3" to="10 3" dur="1s"/></g></svg>';
+ await page.goto('/app/generate');
+ await page.getByLabel(/Tempel SVG dari/).fill(svg);
+ await page.getByRole('button',{name:'Lihat animasi'}).click();
+ await expect(page.getByRole('img',{name:'Pratinjau animasi SVG'})).toBeVisible();
+ await page.getByText('Alat impor',{exact:true}).click();
+ await page.getByRole('button',{name:'Impor SVG ke editor'}).click();
+ await page.getByRole('button',{name:'Impor bentuk dasar'}).click();
+ await expect(page.getByText('1 layer ilustrasi')).toBeVisible();
+ await page.getByRole('button',{name:'Buka editor'}).click();
+ let artwork=page.getByRole('img',{name:'SVG motion preview'}).locator('image');
+ await expect(artwork).toHaveAttribute('href',/^data:image\/png;base64,iVBORw0KGgo/);
+ await page.getByRole('button',{name:'Simpan',exact:true}).click();
+ await expect(page.getByRole('status')).toHaveText('Proyek berhasil disimpan.');
+ await page.reload();
+ artwork=page.getByRole('img',{name:'SVG motion preview'}).locator('image');
+ await expect(artwork).toHaveAttribute('href',/^data:image\/png;base64,iVBORw0KGgo/);
+ const alpha=await artwork.evaluate(async element=>{
+   const img=new Image();img.src=element.getAttribute('href')!;await img.decode();
+   const canvas=document.createElement('canvas');
+   canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+   const context=canvas.getContext('2d')!;
+   context.drawImage(img,0,0);
+   return context.getImageData(Math.floor(canvas.width*20/120),Math.floor(canvas.height*47/80),1,1).data[3];
+ });
+ expect(alpha).toBeGreaterThanOrEqual(150);
+ expect(alpha).toBeLessThanOrEqual(156);
+});

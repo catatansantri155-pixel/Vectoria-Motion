@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 import {hasSvgMotion,readMotionCode} from './svgCode';
-import {importSvg} from './svgImport';
+import {importSvg,importSvgIllustration} from './svgImport';
 import {Preview,useClock} from './Preview';
 import {frameCount,frameTime,retimeScene,type Scene} from '../../packages/motion-core';
 import {renderFrameSvg} from '../../packages/motion-core/render';
@@ -12,6 +12,7 @@ function originalSvg(source:string){
 export function SvgStudio({initialSource,open,back}:{initialSource:string;open:(s:Scene)=>void;back:()=>void}){
  const [text,setText]=useState(initialSource),[scene,setScene]=useState<Scene|null>(null),[error,setError]=useState('');
  const [clean,setClean]=useState(()=>originalSvg(initialSource)),[previewUrl,setPreviewUrl]=useState('');
+ const [busy,setBusy]=useState(false);
  const [mode,setMode]=useState<'static'|'draw'>('static');
  const hasMotion=hasSvgMotion(clean);
  const [time]=useClock(mode==='draw',scene??{duration:8,fps:30} as Scene);
@@ -24,47 +25,52 @@ export function SvgStudio({initialSource,open,back}:{initialSource:string;open:(
  function changeSource(value:string){
    setText(value);setScene(null);setMode('static');setError('');setClean(originalSvg(value));
  }
- function run(value:string,baseOnly=false){
-   setScene(null);setMode('static');setError('');
-   try{setScene(importSvg(clean||value,'SVG motion',baseOnly));}
-   catch(cause){setError(cause instanceof Error?cause.message:'SVG tidak dapat diimpor.');}
+ async function run(value:string,baseOnly=false){
+   setScene(null);setMode('static');setError('');setBusy(true);
+   try{
+     try{setScene(importSvg(value,'SVG motion',baseOnly));}
+     catch{setScene(await importSvgIllustration(value));}
+   }catch(cause){setError(cause instanceof Error?cause.message:'SVG tidak dapat diimpor.');}
+   finally{setBusy(false);}
  }
- const draft=scene&&mode==='draw'?{...scene,layers:scene.layers.map(layer=>({...layer,svg:{...layer.svg!,mode:'draw' as const}}))}:scene;
+ const isIllustration=!!scene?.layers[0]?.image;
+ const draft=scene&&!isIllustration&&mode==='draw'?{...scene,layers:scene.layers.map(layer=>({...layer,svg:{...layer.svg!,mode:'draw' as const}}))}:scene;
 
  return <>
-   <div className="dash-title"><div><h1>Impor SVG ke editor</h1><p>Ubah bentuk SVG menjadi layer yang bisa diedit.</p></div><button className="secondary compact" onClick={back}>Kembali ke Buat</button></div>
+   <div className="dash-title"><div><h1>Impor SVG ke editor</h1><p>Impor SVG sebagai layer vektor atau satu layer ilustrasi.</p></div><button className="secondary compact" onClick={back}>Kembali ke Buat</button></div>
    <div className="render-layout">
      <section className="properties svg-import-form">
-       <label>File SVG<input type="file" accept=".svg,image/svg+xml" onChange={async event=>{
+       <label>File SVG<input disabled={busy} type="file" accept=".svg,image/svg+xml" onChange={async event=>{
          const file=event.target.files?.[0];
          if(!file)return;
          if(file.size>200000){setError('SVG maksimal 200 KB.');return;}
          try{changeSource(await file.text());}
          catch{setError('File SVG tidak dapat dibaca.');}
        }}/></label>
-       <label>SVG sumber<textarea rows={7} maxLength={201000} spellCheck={false} placeholder="Tempel kode SVG" value={text} onChange={event=>{
+       <label>SVG sumber<textarea disabled={busy} rows={7} maxLength={201000} spellCheck={false} placeholder="Tempel kode SVG" value={text} onChange={event=>{
          setText(event.target.value);setClean('');setScene(null);setMode('static');setError('');
        }}/></label>
        {hasMotion&&<p className="notice">Pratinjau asli tetap menampilkan animasi. Editor mengimpor bentuk dasar SVG sebagai layer statis.</p>}
        <div className="actions">
-         <button className="primary" disabled={!text.trim()} onClick={()=>{
+         <button className="primary" disabled={busy||!text.trim()} onClick={()=>{
            const current=originalSvg(text);
            setClean(current);
            if(hasSvgMotion(current)&&!hasMotion){
              setError('');return;
            }
-           run(current||text,hasMotion);
-         }}>{hasMotion?'Impor bentuk dasar':'Impor SVG'}</button>
+           void run(current||text,hasMotion);
+         }}>{busy?'Mengimpor…':hasMotion?'Impor bentuk dasar':'Impor SVG'}</button>
          {!text&&<button className="secondary compact" onClick={()=>changeSource(example)}>Pakai contoh</button>}
        </div>
        {error&&<p role="alert" className="render-error">{error}</p>}
      </section>
      <section className="render-preview-card svg-import-preview">
-       {draft?<><h2>Pratinjau editor</h2><Preview scene={draft} time={time}/><small>{draft.layers.length} layer vektor</small>
+       {draft?<><h2>Pratinjau editor</h2><Preview scene={draft} time={time}/><small>{isIllustration?'1 layer ilustrasi':draft.layers.length+' layer vektor'}</small>
+         {isIllustration?<p className="notice">Detail dan opasitas ilustrasi dipertahankan dalam satu layer. Atur posisi, ukuran, dan gerak layer di editor.</p>:
          <div className="svg-mode" role="group" aria-label="Animasi path">
            <button className="secondary compact" aria-pressed={mode==='static'} onClick={()=>setMode('static')}>Statis</button>
            <button className="secondary compact" aria-pressed={mode==='draw'} onClick={()=>setMode('draw')}>Garis muncul</button>
-         </div>
+         </div>}
          <button className="primary" onClick={()=>open(draft)}>Buka editor</button>
          {previewUrl&&<details className="studio-options"><summary>Bandingkan SVG asli</summary><img src={previewUrl} alt="Pratinjau SVG asli"/></details>}
        </>:<><h2>Pratinjau SVG asli</h2>{previewUrl?<img src={previewUrl} alt="Pratinjau SVG asli"/>:<div className="empty">Tempel kode atau pilih file SVG untuk memulai.</div>}</>}

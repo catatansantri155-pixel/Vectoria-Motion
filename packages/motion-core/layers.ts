@@ -1,5 +1,6 @@
 import {defaultParams,generatorRegistry,kinds,validParams,type Kind,type Params} from './generators';
 import {validSvgAsset,copyAsset,type SvgAsset} from './svg-asset';
+import {validImageAsset,type ImageAsset} from './image-asset';
 export type Easing='linear'|'smooth';
 export type KeyEasing=Easing|'hold';
 export type Blend='normal'|'multiply'|'screen'|'overlay';
@@ -7,7 +8,7 @@ export const maxLayers=12,maxKeyframes=48;
 export interface Transform{x:number;y:number;scaleX:number;scaleY:number;rotation:number;opacity:number;anchorX:number;anchorY:number}
 export interface Keyframe{frame:number;transform:Transform;color:string;easing:KeyEasing}
 export interface GeneratorData{kind:Kind;color:string;intensity:number;seed:number;easing:Easing;params:Params}
-export interface Layer extends GeneratorData{ id:string;name:string;visible:boolean;locked:boolean;groupId:string|null;transform:Transform;blend:Blend;delayFrames:number;keyframes:Keyframe[];svg?:SvgAsset; }
+export interface Layer extends GeneratorData{ id:string;name:string;visible:boolean;locked:boolean;groupId:string|null;transform:Transform;blend:Blend;delayFrames:number;keyframes:Keyframe[];svg?:SvgAsset;image?:ImageAsset; }
 export const defaultTransform=():Transform=>({x:0,y:0,scaleX:100,scaleY:100,rotation:0,opacity:100,anchorX:50,anchorY:50});
 export const validColor=(value:unknown):value is string=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
 const inRange=(v:unknown,min:number,max:number)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
@@ -27,11 +28,11 @@ export function validLayer(value:unknown,count:number):value is Layer{
   if(!value||typeof value!=='object')return false;
   const l=value as Partial<Layer>;
   if(!validId(l.id)||typeof l.name!=='string'||l.name.length>120||!validGenerator(l)||typeof l.visible!=='boolean'||typeof l.locked!=='boolean'||!(l.groupId===null||validId(l.groupId))||!validTransform(l.transform)||!['normal','multiply','screen','overlay'].includes(l.blend??'')||!Number.isInteger(l.delayFrames)||!inRange(l.delayFrames,0,count-1)||!Array.isArray(l.keyframes)||l.keyframes.length>maxKeyframes)return false;
-  return (l.svg===undefined||validSvgAsset(l.svg))&&l.keyframes.every((k,i)=>!!k&&Number.isInteger(k.frame)&&inRange(k.frame,0,count-1)&&(i===0||k.frame>l.keyframes![i-1].frame)&&validTransform(k.transform)&&validColor(k.color)&&['linear','smooth','hold'].includes(k.easing));
+  return !(l.svg&&l.image)&&(l.image===undefined||validImageAsset(l.image))&&(l.svg===undefined||validSvgAsset(l.svg))&&l.keyframes.every((k,i)=>!!k&&Number.isInteger(k.frame)&&inRange(k.frame,0,count-1)&&(i===0||k.frame>l.keyframes![i-1].frame)&&validTransform(k.transform)&&validColor(k.color)&&['linear','smooth','hold'].includes(k.easing));
 }
-export function layerKind(layer:Layer,kind:Kind):Layer{const result={...layer,kind,params:defaultParams(kind)};delete result.svg;return result;}
+export function layerKind(layer:Layer,kind:Kind):Layer{const result={...layer,kind,params:defaultParams(kind)};delete result.svg;delete result.image;return result;}
 export function cloneLayer(layer:Layer,id:string=crypto.randomUUID()):Layer{
-  return {...layer,id,name:(layer.name+' copy').slice(0,120),groupId:null,params:{...layer.params},transform:{...layer.transform},keyframes:layer.keyframes.map(k=>({...k,transform:{...k.transform}})),...(layer.svg?{svg:copyAsset(layer.svg)}:{})};
+  return {...layer,id,name:(layer.name+' copy').slice(0,120),groupId:null,params:{...layer.params},transform:{...layer.transform},keyframes:layer.keyframes.map(k=>({...k,transform:{...k.transform}})),...(layer.svg?{svg:copyAsset(layer.svg)}:{}),...(layer.image?{image:{...layer.image}}:{})};
 }
 const lerp=(a:number,b:number,t:number)=>a+(b-a)*t;
 function blendColor(a:string,b:string,t:number){

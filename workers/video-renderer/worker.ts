@@ -66,7 +66,7 @@ export const renderVideo:Worker=async(request,dir,progress,signal)=>{
     const context=await browser.newContext({viewport:{width:settings.width,height:settings.height},deviceScaleFactor:1,javaScriptEnabled:true});
     await context.route('**/*',route=>route.abort());
     const page=await context.newPage();
-    await page.setContent('<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'"><style>html,body,#frame{margin:0;width:100%;height:100%;overflow:hidden;background:#000}svg{display:block;isolation:isolate}</style></head><body><div id="frame"></div></body></html>');
+    await page.setContent('<!doctype html><html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; style-src \'unsafe-inline\'; img-src data:"><style>html,body,#frame{margin:0;width:100%;height:100%;overflow:hidden;background:#000}svg{display:block;isolation:isolate}</style></head><body><div id="frame"></div></body></html>');
     check();
     const child=spawn(ffmpeg(),encodingArgs(settings,path),{stdio:['pipe','ignore','pipe']});encoder=child;
     let diagnostic='';
@@ -83,7 +83,15 @@ export const renderVideo:Worker=async(request,dir,progress,signal)=>{
     for(let i=0;i<count;i++){
       check();
       const svg=renderFrameSvg(i/settings.fps,scene);
-      await page.evaluate(markup=>{document.getElementById('frame')!.innerHTML=markup;},svg);
+      await page.evaluate(async markup=>{
+        const frame=document.getElementById('frame')!;
+        frame.innerHTML=markup;
+        await Promise.all([...frame.querySelectorAll('image')].map(async element=>{
+          const image=new Image();
+          image.src=element.getAttribute('href')!;
+          await image.decode();
+        }));
+      },svg);
       const png=await page.screenshot({type:'png',animations:'disabled',timeout:30000});
       if(png.length<24||png.readUInt32BE(16)!==settings.width||png.readUInt32BE(20)!==settings.height)throw new Error('Ukuran tangkapan frame tidak sesuai dengan resolusi output.');
       check();

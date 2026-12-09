@@ -40,6 +40,7 @@ export function Preview({scene,time,onLayerSelect}: {scene:Scene;time:number;onL
         case 'circle':return <circle key={i} {...props} cx={v.cx} cy={v.cy} r={v.r}/>;
         case 'ellipse':return <ellipse key={i} {...props} cx={v.cx} cy={v.cy} rx={v.rx} ry={v.ry}/>;
         case 'rect':return <rect key={i} {...props} x={v.x} y={v.y} width={v.width} height={v.height} rx={v.rx} transform={v.rotation===undefined?undefined:`rotate(${v.rotation} ${v.x+v.width/2} ${v.y+v.height/2})`}/>;
+        case 'image':return <image key={i} href={v.src} x={v.x} y={v.y} width={v.width} height={v.height} opacity={v.opacity}/>;
         case 'path':return <path key={i} {...props} d={v.d} transform={v.transform} pathLength={v.draw===undefined?undefined:1} strokeDasharray={v.draw===undefined?undefined:1} strokeDashoffset={v.draw===undefined?undefined:1-v.draw}/>;
       }
     })}</g>)}
