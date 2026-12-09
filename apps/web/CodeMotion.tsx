@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
-import {Code2,Copy,Download,Play,Sparkles} from 'lucide-react';
+import {Code2,Copy,Play,Sparkles} from 'lucide-react';
 import {readMotionCode} from './svgCode';
+import {SvgDownloads} from './SvgDownloads';
 
 const example = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><circle cx="160" cy="90" r="48" fill="none" stroke="#aaa0ff" stroke-width="2"/><circle cx="208" cy="90" r="9" fill="#c6bbff"><animateTransform attributeName="transform" type="rotate" from="0 160 90" to="360 160 90" dur="4s" repeatCount="indefinite"/></circle></svg>';
 interface MotionDraft {code:string;idea:string}
@@ -48,7 +49,10 @@ export function CodeMotion({draft,onDraft,instant,image,onImport}:{
  </div>
  <section className="render-preview-card code-motion-card"><h2>Pratinjau</h2>
  <div className="code-motion-preview">{svg&&url&&showPreview?<img src={url} alt="Pratinjau animasi SVG"/>:<div className="empty"><Code2 size={26}/>{svg?'Animasi siap diputar.':'Tempel kode atau pakai contoh untuk memulai.'}</div>}</div>
- {svg&&url&&<div className="actions">{!showPreview&&<button className="secondary compact" onClick={()=>setShowPreview(true)}><Play size={16}/> Putar</button>}<a className="secondary compact" download="vectoria-motion.svg" href={url}><Download size={16}/> Unduh SVG animasi</a></div>}
+ {svg&&url&&<>
+   {!showPreview&&<div className="actions"><button className="secondary compact" onClick={()=>setShowPreview(true)}><Play size={16}/> Putar</button></div>}
+   <SvgDownloads key={revision} svg={svg} url={url}/>
+ </>}
  <small>Generator instan bisa langsung digunakan untuk membuat proyek editor dan mengekspor video.</small></section>
  </div>
  <details className="properties studio-options create-options"><summary>Alat impor</summary><div className="actions">
