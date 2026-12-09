@@ -3,6 +3,7 @@ export type Primitive =
   | (Common & {type:'circle';cx:number;cy:number;r:number})
   | (Common & {type:'ellipse';cx:number;cy:number;rx:number;ry:number})
   | (Common & {type:'rect';x:number;y:number;width:number;height:number;rx:number;rotation?:number})
+  | (Common & {type:'image';src:string;x:number;y:number;width:number;height:number})
   | (Common & {type:'path';d:string;transform?:string;draw?:number});
 export type Gradient={id:string;type:'radial'|'linear';stops:{offset:number;color:string;opacity:number}[];angle?:number};
 export interface EvaluatedFrame{width:number;height:number;background:string;color:string;gradients:Gradient[];primitives:Primitive[];}

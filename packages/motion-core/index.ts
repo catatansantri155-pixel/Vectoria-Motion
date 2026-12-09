@@ -77,7 +77,7 @@ export function migrateScene(value:unknown):Scene|null{
   return {version,id,name,duration,background,fps,width,height,...(value.loopMode?{loopMode:value.loopMode}:{}),layers:layers.map(l=>{
     const {id,name,kind,color,intensity,seed,easing,params,visible,locked,groupId,transform,blend,delayFrames,keyframes}=l;
     const copyTransform=(t:Layer['transform'])=>({x:t.x,y:t.y,scaleX:t.scaleX,scaleY:t.scaleY,rotation:t.rotation,opacity:t.opacity,anchorX:t.anchorX,anchorY:t.anchorY});
-    return {id,name,kind,color,intensity,seed,easing,params:{...params},visible,locked,groupId,transform:copyTransform(transform),blend,delayFrames,keyframes:keyframes.map(k=>({frame:k.frame,transform:copyTransform(k.transform),color:k.color,easing:k.easing})),...(l.svg?{svg:copyAsset(l.svg)}:{})};
+    return {id,name,kind,color,intensity,seed,easing,params:{...params},visible,locked,groupId,transform:copyTransform(transform),blend,delayFrames,keyframes:keyframes.map(k=>({frame:k.frame,transform:copyTransform(k.transform),color:k.color,easing:k.easing})),...(l.svg?{svg:copyAsset(l.svg)}:{}),...(l.image?{image:{src:l.image.src,width:l.image.width,height:l.image.height}}:{})};
   })};
 }
 export function parseScene(json:string):Scene{

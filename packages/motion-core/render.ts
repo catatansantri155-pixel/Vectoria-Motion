@@ -14,7 +14,13 @@ export function renderFrame(time:number,scene:Scene):RenderedFrame {
     const {transform:t,color}=layerAtFrame(layer,frame);
     const localTime=(frame-layer.delayFrames)/scene.fps;
     const local=easedPhase(phase(localTime,scene.duration),layer.easing);
-    const evaluated=layer.svg?(()=>{
+    const evaluated=layer.image?(()=>{
+      const image=layer.image!;
+      const scale=Math.min(width/image.width,height/image.height);
+      const w=image.width*scale,h=image.height*scale;
+      const primitive:Primitive={type:'image',src:image.src,x:(width-w)/2,y:(height-h)/2,width:w,height:h,opacity:layer.intensity/100,fill:'none'};
+      return {primitives:[primitive],gradients:[]};
+    })():layer.svg?(()=>{
       const a=layer.svg!,[x,y,w,h]=a.box,scale=Math.min(width/w,height/h),t=(1-Math.cos(local*2*Math.PI))/2;
       const path:Primitive={type:'path',d:a.mode==='morph'&&a.target?morphPath(a.d,a.target,t):a.d,fill:a.fill&&a.mode!=='draw'?color:'none',stroke:a.mode==='draw'||a.strokeWidth>0?color:undefined,strokeWidth:a.mode==='draw'?Math.max(1,a.strokeWidth):a.strokeWidth,opacity:layer.intensity/100,transform:`translate(${(width-w*scale)/2} ${(height-h*scale)/2}) scale(${scale}) translate(${-x} ${-y})`,...(a.mode==='draw'?{draw:t}:{})};
       return {primitives:[path],gradients:[]};
@@ -39,6 +45,7 @@ export function renderFrameSvg(time:number,scene:Scene):string {
       case 'circle':return `<circle ${common} cx="${v.cx}" cy="${v.cy}" r="${v.r}"/>`;
       case 'ellipse':return `<ellipse ${common} cx="${v.cx}" cy="${v.cy}" rx="${v.rx}" ry="${v.ry}"/>`;
       case 'rect':return `<rect ${common} x="${v.x}" y="${v.y}" width="${v.width}" height="${v.height}" rx="${v.rx}"`+(v.rotation===undefined?'':` transform="rotate(${v.rotation} ${v.x+v.width/2} ${v.y+v.height/2})"`)+ '/>';
+      case 'image':return `<image opacity="${v.opacity}" href="${v.src}" x="${v.x}" y="${v.y}" width="${v.width}" height="${v.height}"/>`;
       case 'path':return `<path ${common} d="${v.d}"${v.transform?' transform="'+v.transform+'"':''}${v.draw===undefined?'':' pathLength="1" stroke-dasharray="1" stroke-dashoffset="'+(1-v.draw)+'"'}/>`;
     }
   };
