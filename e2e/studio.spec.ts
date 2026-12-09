@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {readFile} from 'node:fs/promises';
 test('five primary destinations and compact generator at narrow widths',async({page},info)=>{
  if(info.project.name==='mobile')await page.setViewportSize({width:320,height:700});
  await page.goto('/app');
@@ -184,7 +185,35 @@ test('code studio creates AI prompt, previews animated SVG and downloads it',asy
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>window.innerWidth));
  const download=page.waitForEvent('download');
  await page.getByRole('link',{name:'Unduh SVG animasi'}).click();
- expect((await download).suggestedFilename()).toBe('vectoria-motion.svg');
+ const svgFile=await download;
+ expect(svgFile.suggestedFilename()).toBe('vectoria-motion.svg');
+ expect(await readFile((await svgFile.path())!,'utf8')).toContain('<animateTransform');
+ const formats=[
+   {label:'PNG',mime:'image/png',extension:'png',signature:'89504e47',alpha:0},
+   {label:'JPG',mime:'image/jpeg',extension:'jpg',signature:'ffd8ff',alpha:255},
+   {label:'WebP',mime:'image/webp',extension:'webp',signature:'52494646',alpha:0},
+ ];
+ for(const format of formats){
+   const rasterDownload=page.waitForEvent('download');
+   await page.getByRole('button',{name:'Unduh '+format.label}).click();
+   const file=await rasterDownload;
+   expect(file.suggestedFilename()).toBe('vectoria-motion.'+format.extension);
+   const bytes=await readFile((await file.path())!);
+   expect(bytes.toString('hex').startsWith(format.signature)).toBe(true);
+   const result=await page.evaluate(async src=>{
+     const img=new Image();
+     img.src=src;
+     await img.decode();
+     const canvas=document.createElement('canvas');
+     canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;
+     const ctx=canvas.getContext('2d')!;
+     ctx.drawImage(img,0,0);
+     return {width:canvas.width,height:canvas.height,pixel:[...ctx.getImageData(0,0,1,1).data]};
+   },'data:'+format.mime+';base64,'+bytes.toString('base64'));
+   expect([result.width,result.height]).toEqual([320,180]);
+   expect(result.pixel[3]).toBe(format.alpha);
+   if(format.extension==='jpg')expect(result.pixel.slice(0,3)).toEqual([255,255,255]);
+ }
  await page.getByRole('button',{name:'Generator instan'}).click();
  await expect(page.getByLabel('Prompt motion')).toBeVisible();
 });

@@ -224,3 +224,6 @@ body,.app-shell{background:radial-gradient(ellipse at 95% 0%,#dceafa 0%,transpar
 .svg-mode .secondary{min-height:42px;border:0;background:transparent;box-shadow:none}
 .svg-mode .secondary[aria-pressed=true]{background:#fff;color:var(--navy-deep);box-shadow:0 3px 9px #173d641a}
 @media(max-width:650px){.svg-import-preview>.primary{justify-self:stretch}}
+
+.svg-downloads{display:grid;gap:6px}
+.svg-downloads .actions{flex-wrap:wrap}

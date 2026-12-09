@@ -1,3 +1,4 @@
+import {loadStaticSvgImage} from './svgImage';
 import {validImageAsset} from '../../packages/motion-core/image-asset';
 import {createScene,isScene,validViewport,type Scene} from '../../packages/motion-core';
 import {createLayer,maxLayers,validColor} from '../../packages/motion-core/layers';
@@ -67,33 +68,20 @@ export function importSvg(text:string,name='SVG motion',baseOnly=false):Scene{
 
 /** Capture SVG base artwork without interpreting group transforms or opacity. */
 export async function importSvgIllustration(text:string):Promise<Scene>{
- const doc=new DOMParser().parseFromString(readMotionCode(text),'image/svg+xml');
- const root=doc.documentElement;
- root.querySelectorAll(motionSelector).forEach(node=>node.remove());
- const [,,width,height]=root.getAttribute('viewBox')!.trim().split(/[\s,]+/).map(Number);
+ const {image:img,width:imageWidth,height:imageHeight}=await loadStaticSvgImage(readMotionCode(text),1920,1920**2,true);
  const length=(value:number)=>Math.max(1,Math.round(value));
- const scale=1920/Math.max(width,height);
- const imageWidth=length(width*scale),imageHeight=length(height*scale);
- root.setAttribute('width',String(imageWidth));
- root.setAttribute('height',String(imageHeight));
- const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(root)],{type:'image/svg+xml'}));
- try{
-   const img=new Image();
-   img.src=url;
-   await img.decode();
-   const canvas=document.createElement('canvas');
-   const context=canvas.getContext('2d');
-   if(!context)throw Error('Perangkat ini belum bisa mengimpor ilustrasi.');
-   for(const factor of [1,0.75,0.5,0.35,0.25]){
-     canvas.width=length(imageWidth*factor);canvas.height=length(imageHeight*factor);
-     context.drawImage(img,0,0,canvas.width,canvas.height);
-     const image={src:canvas.toDataURL('image/png'),width:canvas.width,height:canvas.height};
-     if(!validImageAsset(image))continue;
-     const even=(value:number)=>Math.max(240,Math.round(value/2)*2);
-     const scene:Scene={...createScene('geometry'),name:'SVG motion',width:even(imageWidth),height:even(imageHeight),
-       background:'#ffffff',layers:[{...createLayer('geometry','svg-illustration'),name:'Ilustrasi SVG',intensity:100,image}]};
-     if(isScene(scene))return scene;
-   }
-   throw Error('Ilustrasi terlalu besar untuk disimpan sebagai satu layer.');
- }finally{URL.revokeObjectURL(url);}
+ const canvas=document.createElement('canvas');
+ const context=canvas.getContext('2d');
+ if(!context)throw Error('Perangkat ini belum bisa mengimpor ilustrasi.');
+ for(const factor of [1,0.75,0.5,0.35,0.25]){
+   canvas.width=length(imageWidth*factor);canvas.height=length(imageHeight*factor);
+   context.drawImage(img,0,0,canvas.width,canvas.height);
+   const image={src:canvas.toDataURL('image/png'),width:canvas.width,height:canvas.height};
+   if(!validImageAsset(image))continue;
+   const even=(value:number)=>Math.max(240,Math.round(value/2)*2);
+   const scene:Scene={...createScene('geometry'),name:'SVG motion',width:even(imageWidth),height:even(imageHeight),
+     background:'#ffffff',layers:[{...createLayer('geometry','svg-illustration'),name:'Ilustrasi SVG',intensity:100,image}]};
+   if(isScene(scene))return scene;
+ }
+ throw Error('Ilustrasi terlalu besar untuk disimpan sebagai satu layer.');
 }
