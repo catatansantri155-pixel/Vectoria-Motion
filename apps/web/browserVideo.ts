@@ -1,6 +1,6 @@
 import {frameTime,type Scene} from '../../packages/motion-core';
 import {renderFrameSvg} from '../../packages/motion-core/render';
-import {renderScene,totalFrames,type RenderSettings} from '../../packages/rendering/spec';
+import {renderScene,type RenderSettings} from '../../packages/rendering/spec';
 
 export const browserVideoFormats = () => {
   if(typeof MediaRecorder==='undefined' || typeof HTMLCanvasElement.prototype.captureStream!=='function')return [];
@@ -35,13 +35,23 @@ function frameAtNextPaint(signal:AbortSignal):Promise<number>{
 
 export async function recordBrowserVideo(source:Scene,settings:RenderSettings,mimeType:string,signal:AbortSignal,onProgress:(value:number)=>void){
   const scene=renderScene(source,settings);
+  return recordCanvasVideo(settings,mimeType,signal,onProgress,(context,frame)=>drawFrame(context,scene,frame));
+}
+
+export async function recordCanvasVideo(
+  settings:Pick<RenderSettings,'width'|'height'|'fps'|'duration'>,
+  mimeType:string,
+  signal:AbortSignal,
+  onProgress:(value:number)=>void,
+  paint:(context:CanvasRenderingContext2D,frame:number)=>void|Promise<void>,
+){
   const canvas=document.createElement('canvas');
   canvas.width=settings.width;
   canvas.height=settings.height;
   const ctx=canvas.getContext('2d',{alpha:false});
   if(!ctx)throw new Error('Kanvas video tidak tersedia di browser ini.');
 
-  await drawFrame(ctx,scene,0);
+  await paint(ctx,0);
   signal.throwIfAborted();
   const stream=canvas.captureStream(settings.fps);
   try{
@@ -64,7 +74,7 @@ export async function recordBrowserVideo(source:Scene,settings:RenderSettings,mi
       stopping.throwIfAborted();
       await frameAtNextPaint(stopping);
       recorder.start(1000);
-      const start=performance.now(),count=totalFrames(settings);
+      const start=performance.now(),count=Math.round(settings.duration*settings.fps);
       const duration=settings.duration*1000;
       let lastIndex=0;
       while(true){
@@ -72,7 +82,7 @@ export async function recordBrowserVideo(source:Scene,settings:RenderSettings,mi
         if(elapsed>=duration)break;
         const index=Math.min(count-1,Math.floor(elapsed*settings.fps/1000));
         if(index!==lastIndex){
-          await drawFrame(ctx,scene,index);
+          await paint(ctx,index);
           stopping.throwIfAborted();
           lastIndex=index;
           onProgress(Math.floor(elapsed/duration*100));
