@@ -10,7 +10,7 @@ const elements = new Set([
   ...animationElements,
 ]);
 const paints = new Set(['fill','stroke','color','stop-color']);
-const presentation = new Set('fill stroke color stop-color stop-opacity fill-opacity fill-rule clip-rule clip-path opacity stroke-width stroke-opacity stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset vector-effect visibility display font-size font-family font-weight text-anchor dominant-baseline'.split(' '));
+const presentation = new Set('fill stroke color stop-color stop-opacity fill-opacity fill-rule clip-rule clip-path opacity stroke-width stroke-opacity stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset vector-effect visibility display font-size font-family font-weight letter-spacing text-anchor dominant-baseline'.split(' '));
 const attributes = new Set([
   ...'viewBox preserveAspectRatio width height d x y rx ry cx cy r x1 x2 y1 y2 points pathLength transform id class version fx fy fr gradientUnits gradientTransform spreadMethod offset clipPathUnits dx dy textLength lengthAdjust'.split(' '),
   ...presentation,
