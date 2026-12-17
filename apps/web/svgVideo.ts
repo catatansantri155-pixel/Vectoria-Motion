@@ -1,6 +1,6 @@
 import {recordCanvasVideo} from './browserVideo';
 
-const types=['video/mp4;codecs=avc1.420028','video/mp4;codecs=avc1'];
+const types=['video/mp4;codecs=avc1.420028','video/mp4;codecs=avc1.420034','video/mp4;codecs=avc1','video/mp4'];
 
 export function svgMp4MimeType(){
   if(typeof MediaRecorder==='undefined'||typeof HTMLCanvasElement.prototype.captureStream!=='function')return undefined;
@@ -9,7 +9,7 @@ export function svgMp4MimeType(){
 
 export async function recordSvgMp4(svg:string,signal:AbortSignal,onProgress:(value:number)=>void){
   const mimeType=svgMp4MimeType();
-  if(!mimeType)throw Error('Browser ini belum mendukung perekaman MP4 H.264. Coba Chrome atau Edge versi terbaru.');
+  if(!mimeType)throw Error('Browser ini belum mendukung perekaman MP4. Coba Chrome atau Edge versi terbaru.');
 
   // The source has already passed readMotionCode. Keep it in image mode.
   const root=new DOMParser().parseFromString(svg,'image/svg+xml').documentElement;

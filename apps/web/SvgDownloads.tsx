@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {Download} from 'lucide-react';
 import {loadStaticSvgImage} from './svgImage';
-import {recordSvgMp4} from './svgVideo';
+import {recordSvgMp4,svgMp4MimeType} from './svgVideo';
 
 const rasterFormats=[
  {label:'PNG',extension:'png',mime:'image/png'},
@@ -29,6 +29,7 @@ async function rasterize(svg:string,format:RasterFormat){
 export function SvgDownloads({svg,url}:{svg:string;url:string}){
  const [busy,setBusy]=useState(false),[error,setError]=useState('');
  const [videoProgress,setVideoProgress]=useState<number|null>(null);
+ const [videoMimeType]=useState(svgMp4MimeType);
  const operation=useRef<AbortController|null>(null);
  useEffect(()=>()=>operation.current?.abort(),[]);
  async function download(format:RasterFormat|'mp4'){
@@ -67,7 +68,10 @@ export function SvgDownloads({svg,url}:{svg:string;url:string}){
        aria-label={'Unduh '+format.label} onClick={()=>void download(format)}>{format.label}</button>)}
    </div>
    <small>SVG menyimpan animasi. PNG, JPG, dan WebP menyimpan gambar diam dari bentuk dasar SVG.</small>
-   <small>MP4 merekam 6 detik pertama. Tetap di tab ini sampai selesai.</small>
+   <small>
+     MP4 merekam 6 detik pertama{videoMimeType?.includes('avc1')?' dalam H.264':''}. Tetap di tab ini sampai selesai.
+   </small>
+   {videoMimeType==='video/mp4'&&<small>Browser ini memakai codec MP4 bawaan. Untuk Adobe Stock, gunakan browser yang menawarkan H.264.</small>}
    {busy&&<small role="status">{videoProgress===null?'Menyiapkan gambar…':'Menyiapkan MP4 · '+videoProgress+'%'}</small>}
    {error&&<p role="alert" className="render-error">{error}</p>}
  </section>;

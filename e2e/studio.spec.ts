@@ -348,7 +348,7 @@ test('complex grouped SVG imports as an illustration and survives a save',async(
 });
 
 
-test('Create downloads the moving SVG as an H.264 MP4',async({page})=>{
+test('Create downloads the moving SVG as an MP4',async({page})=>{
  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><circle fill="#111111" cx="40" cy="90" r="30"><animate attributeName="cx" values="40;280;40" dur="6s" repeatCount="indefinite"/></circle></svg>';
  await page.goto('/app/generate');
  await page.getByLabel(/Tempel SVG dari/).fill(svg);
@@ -359,7 +359,11 @@ test('Create downloads the moving SVG as an H.264 MP4',async({page})=>{
  expect(video.suggestedFilename()).toBe('vectoria-motion.mp4');
  const file=(await video.path())!;
  const info=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',file],{encoding:'utf8'}));
- expect(info.streams[0]).toMatchObject({codec_name:'h264',width:1920,height:1080});
+ expect(info.format.format_name.split(',')).toContain('mp4');
+ expect(info.streams[0]).toMatchObject({width:1920,height:1080});
+ if(await page.getByText(/6 detik pertama dalam H.264/).count()){
+   expect(info.streams[0].codec_name).toBe('h264');
+ }
  expect(Number(info.format.duration)).toBeGreaterThan(5.5);
  const frames=execFileSync('ffmpeg',['-v','error','-i',file,'-vf','fps=1,scale=16:9,format=gray','-threads','1','-f','rawvideo','-']);
  expect(frames.length).toBeGreaterThanOrEqual(144*5);
