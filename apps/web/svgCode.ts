@@ -5,8 +5,10 @@ const xlink = 'http://www.w3.org/1999/xlink';
 const animationElements = ['animate','animateTransform','animateMotion','set'];
 export const motionSelector = animationElements.join(',');
 export const hasSvgMotion = (svg:string)=>/<(?:animate(?:Transform|Motion)?|set)\b/.test(svg);
+const reusableElements = new Set('svg symbol g use path rect circle ellipse line polygon polyline text'.split(' '));
 const elements = new Set([
-  ...'svg g defs title desc path rect circle ellipse line polygon polyline linearGradient radialGradient stop clipPath text tspan mpath'.split(' '),
+  ...reusableElements,
+  ...'defs title desc linearGradient radialGradient stop clipPath tspan mpath'.split(' '),
   ...animationElements,
 ]);
 const paints = new Set(['fill','stroke','color','stop-color']);
@@ -81,6 +83,27 @@ function checkAnimation(node:Element,ids:Map<string,Element>){
     throw Error('Atribut SVG tidak didukung: '+name+' pada <'+tag+'>.');
   }
 }
+function checkUseExpansion(root:Element,references:Map<Element,Element>){
+  if(!references.size)return;
+  const active=new Set<Element>();
+  const totals=new Map<Element,number>();
+  function count(node:Element):number{
+    if(active.has(node))throw Error('Referensi SVG <use> membentuk lingkaran. Periksa ID yang dirujuk.');
+    const known=totals.get(node);
+    if(known!==undefined)return known;
+    active.add(node);
+    let total=1;
+    for(const child of node.children)total+=count(child);
+    const target=references.get(node);
+    if(target)total+=count(target);
+    if(total>4000)throw Error('Terlalu banyak salinan SVG dari <use>. Kurangi pengulangan atau kedalaman grup.');
+    active.delete(node);
+    totals.set(node,total);
+    return total;
+  }
+  count(root);
+}
+
 export function readMotionCode(input: string) {
  if(input.length>201000 || /<!DOCTYPE|<!ENTITY/i.test(input)) throw Error('Gunakan SVG maksimal 200 ribu karakter tanpa deklarasi DOCTYPE.');
  const parser = new DOMParser();
@@ -114,14 +137,26 @@ export function readMotionCode(input: string) {
      ids.set(id,node);
    }
  }
+ const references=new Map<Element,Element>();
  for(const node of nodes){
+   if(node.localName==='use'){
+     const href=node.getAttribute('href')??node.getAttributeNS(xlink,'href');
+     const target=href?.startsWith('#')?ids.get(href.slice(1)):undefined;
+     if(!target || !reusableElements.has(target.localName)){
+       throw Error('Elemen SVG <use> harus menunjuk ke ID bentuk di file yang sama, misalnya href="#bintang".');
+     }
+     references.set(node,target);
+   }
    const animatedNode=animationElements.includes(node.localName);
    for(const attribute of [...node.attributes]){
      const {name,value}=attribute;
      if(node===root&&(name==='xmlns'&&value===namespace||name==='xmlns:xlink'&&value===xlink))continue;
-     if(node.localName==='mpath'&&(name==='href'||attribute.namespaceURI===xlink&&attribute.localName==='href')
-       && node.parentElement?.localName==='animateMotion'
-       && value.startsWith('#')&&ids.get(value.slice(1))?.localName==='path')continue;
+     const isHref=(!attribute.namespaceURI&&name==='href')||(attribute.namespaceURI===xlink&&attribute.localName==='href');
+     if(isHref&&value.startsWith('#')){
+       const target=ids.get(value.slice(1));
+       if(node.localName==='use'&&target&&reusableElements.has(target.localName))continue;
+       if(node.localName==='mpath'&&node.parentElement?.localName==='animateMotion'&&target?.localName==='path')continue;
+     }
      if(attribute.namespaceURI)throw Error('Atribut SVG tidak didukung: '+name+'.');
      if(animatedNode)continue;
      if(name==='style'){
@@ -138,6 +173,7 @@ export function readMotionCode(input: string) {
    }
    if(animatedNode)checkAnimation(node,ids);
  }
+ checkUseExpansion(root,references);
  const walker = parsed.createTreeWalker(root, 128 | 64);
  const removable: Node[] = [];
  while(walker.nextNode()) removable.push(walker.currentNode);
