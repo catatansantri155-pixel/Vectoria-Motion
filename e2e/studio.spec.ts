@@ -349,7 +349,7 @@ test('complex grouped SVG imports as an illustration and survives a save',async(
 
 
 test('Create downloads the moving SVG as an MP4',async({page})=>{
- const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><circle fill="#111111" cx="40" cy="90" r="30"><animate attributeName="cx" values="40;280;40" dur="6s" repeatCount="indefinite"/></circle></svg>';
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><defs><symbol id="dot" viewBox="0 0 60 60"><circle fill="#111111" cx="30" cy="30" r="30"/></symbol></defs><use href="#dot" x="10" y="60" width="60" height="60"><animate attributeName="x" values="10;250;10" dur="6s" repeatCount="indefinite"/></use></svg>';
  await page.goto('/app/generate');
  await page.getByLabel(/Tempel SVG dari/).fill(svg);
  await page.getByRole('button',{name:'Lihat animasi'}).click();

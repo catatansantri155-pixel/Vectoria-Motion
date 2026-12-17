@@ -80,3 +80,20 @@ test('supports inline paths and rejects unrecognized motion attributes',()=>{
  expect(readMotionCode(svg)).toContain('keyPoints="0;1"');
  expect(()=>readMotionCode(svg.replace('end="5s"','onbegin="someHandler()"'))).toThrow('onbegin');
 });
+
+
+test('preserves local use and symbol references',()=>{
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 100 100"><defs><symbol id="star" viewBox="0 0 10 10"><path d="M 0 0 L 10 5 L 0 10 Z"/></symbol><g id="pair"><use href="#star" width="10" height="10"/><use xlink:href="#star" x="20" width="10" height="10"/></g></defs><use href="#pair"/></svg>';
+ const clean=readMotionCode(svg);
+ expect(clean).toContain('<symbol id="star"');
+ expect(clean).toContain('xlink:href="#star"');
+ expect(clean).toContain('href="#pair"');
+ expect(()=>readMotionCode(svg.replace('href="#pair"','href="#missing"'))).toThrow(/ID bentuk/);
+ expect(()=>readMotionCode(svg.replace('xlink:href="#star"','xlink:href="https://example.com/#star"'))).toThrow(/href/);
+ expect(()=>readMotionCode(svg.replace('href="#star"','href="#pair"'))).toThrow(/lingkaran/);
+});
+
+test('bounds expanded size for nested reuse',()=>{
+ const groups=Array.from({length:14},(_,i)=>i===0?'<g id="shape0"><circle r="5"/></g>':`<g id="shape${i}"><use href="#shape${i-1}"/><use href="#shape${i-1}"/></g>`).join('');
+ expect(()=>readMotionCode(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs>${groups}</defs><use href="#shape13"/></svg>`)).toThrow(/Terlalu banyak salinan/);
+});
