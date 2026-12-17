@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import {readFile} from 'node:fs/promises';
+import {execFileSync} from 'node:child_process';
 test('five primary destinations and compact generator at narrow widths',async({page},info)=>{
  if(info.project.name==='mobile')await page.setViewportSize({width:320,height:700});
  await page.goto('/app');
@@ -344,4 +345,25 @@ test('complex grouped SVG imports as an illustration and survives a save',async(
  });
  expect(alpha).toBeGreaterThanOrEqual(150);
  expect(alpha).toBeLessThanOrEqual(156);
+});
+
+
+test('Create downloads the moving SVG as an H.264 MP4',async({page})=>{
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><circle fill="#111111" cx="40" cy="90" r="30"><animate attributeName="cx" values="40;280;40" dur="6s" repeatCount="indefinite"/></circle></svg>';
+ await page.goto('/app/generate');
+ await page.getByLabel(/Tempel SVG dari/).fill(svg);
+ await page.getByRole('button',{name:'Lihat animasi'}).click();
+ const download=page.waitForEvent('download',{timeout:20000});
+ await page.getByRole('button',{name:'Unduh MP4'}).click();
+ const video=await download;
+ expect(video.suggestedFilename()).toBe('vectoria-motion.mp4');
+ const file=(await video.path())!;
+ const info=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',file],{encoding:'utf8'}));
+ expect(info.streams[0]).toMatchObject({codec_name:'h264',width:1920,height:1080});
+ expect(Number(info.format.duration)).toBeGreaterThan(5.5);
+ const frames=execFileSync('ffmpeg',['-v','error','-i',file,'-vf','fps=1,scale=16:9,format=gray','-threads','1','-f','rawvideo','-']);
+ expect(frames.length).toBeGreaterThanOrEqual(144*5);
+ const firstFrame=frames.subarray(0,144).toString('hex');
+ const laterFrame=frames.subarray(144*2,144*3).toString('hex');
+ expect(laterFrame).not.toBe(firstFrame);
 });
